@@ -433,7 +433,15 @@ static const char graphic_numeric[] = "graphic,numeric";
 #define DEFAULT_THEME_SEPARATOR  LCD_RGBPACK(0x80, 0x80, 0x80)
 #define DEFAULT_THEME_ACCENT     LCD_RGBPACK(0x0A, 0x84, 0xFF)
 
+/* a target config may set its own ("-" for none) */
+#ifndef DEFAULT_BACKDROP
 #define DEFAULT_BACKDROP    BACKDROP_DIR "/cabbiev2.bmp"
+#endif
+
+/* voice menus; a target config may turn them off by default */
+#ifndef DEFAULT_TALK_MENU
+#define DEFAULT_TALK_MENU   true
+#endif
 
 #ifdef HAVE_RECORDING
 /* these should be in the config.h files */
@@ -1429,7 +1437,9 @@ const struct settings_list settings[] = {
                 set_poweroff_timeout),
     INT_SETTING(F_BANFROMQS, max_files_in_playlist,
                 LANG_MAX_FILES_IN_PLAYLIST,
-#if CONFIG_CPU == PP5002 || CONFIG_CPU == PP5020 || CONFIG_CPU == PP5022
+#if defined(MAX_FILES_IN_PLAYLIST_DEFAULT) /* set by the target */
+                  MAX_FILES_IN_PLAYLIST_DEFAULT,
+#elif CONFIG_CPU == PP5002 || CONFIG_CPU == PP5020 || CONFIG_CPU == PP5022
                   /** Slow CPU benefits greatly from building smaller playlists
                   On the iPod Mini 2nd gen, creating a playlist of 2000 entries takes around 10 seconds */
                   2000,
@@ -1786,7 +1796,8 @@ const struct settings_list settings[] = {
                   "peak meter clipcounter", NULL),
 #endif /* HAVE_RECORDING */
     /* voice */
-    OFFON_SETTING(F_TEMPVAR, talk_menu, LANG_VOICE_MENU, true, "talk menu", NULL),
+    OFFON_SETTING(F_TEMPVAR, talk_menu, LANG_VOICE_MENU, DEFAULT_TALK_MENU,
+                  "talk menu", NULL),
     CHOICE_SETTING(0, talk_dir, LANG_VOICE_DIR, 0,
                    "talk dir", off_number_spell, NULL, 3,
                    ID2P(LANG_OFF), ID2P(LANG_VOICE_NUMBER),
