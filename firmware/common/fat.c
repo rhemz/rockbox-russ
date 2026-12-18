@@ -1552,10 +1552,36 @@ static void fat_open_internal(IF_MV(int volume,) long startcluster,
     file->e.entries    = 0;
 }
 
+/* Macros to convert a 2-digit string to a decimal constant.
+   (YEAR), MONTH and DAY are set by the date command, which outputs
+   DAY as 00..31 and MONTH as 01..12. The leading zero would lead to
+   misinterpretation as an octal constant. */
+#define S100(x) 1 ## x
+#define C2DIG2DEC(x) (S100(x)-100)
+/* The actual build date, as FAT date constant */
+#define BUILD_DATE_FAT (((YEAR - 1980) << 9) \
+                        | (C2DIG2DEC(MONTH) << 5) \
+                        | C2DIG2DEC(DAY))
+
 #if CONFIG_RTC
 static void fat_time(uint16_t *date, uint16_t *time, int16_t *tenth)
 {
     struct tm *tm = get_time();
+
+    /* A clock that has not been set yet (no backup cell, or one kept only
+     * while powered) can read as an invalid time, which would make an
+     * invalid FAT date (day 0, year before 1980) that disk checkers flag.
+     * Stamp the build date then, as the non-RTC version does. */
+    if (!valid_time(tm))
+    {
+        if (date)
+            *date = BUILD_DATE_FAT;
+        if (time)
+            *time = 0;
+        if (tenth)
+            *tenth = 0;
+        return;
+    }
 
     if (date)
     {
@@ -1581,17 +1607,6 @@ static void fat_time(uint16_t *date, uint16_t *time, int16_t *tenth)
 {
     /* non-RTC version returns an increment from the supplied time, or a
      * fixed standard time/date if no time given as input */
-
-    /* Macros to convert a 2-digit string to a decimal constant.
-       (YEAR), MONTH and DAY are set by the date command, which outputs
-       DAY as 00..31 and MONTH as 01..12. The leading zero would lead to
-       misinterpretation as an octal constant. */
-    #define S100(x) 1 ## x
-    #define C2DIG2DEC(x) (S100(x)-100)
-    /* The actual build date, as FAT date constant */
-    #define BUILD_DATE_FAT (((YEAR - 1980) << 9) \
-                            | (C2DIG2DEC(MONTH) << 5) \
-                            | C2DIG2DEC(DAY))
 
     bool date_forced = false;
     bool next_day = false;
