@@ -142,4 +142,17 @@ Housekeeping: once k10 is fine you can delete the older
 
 ## Results
 
-(to fill in from your tests)
+Flash and card move, 2026-12-18 12:00 (flashmigrate.sh):
+
+- 206 of 206 sectors written and read back at NOR 0x15000; the sha256
+  matches the build. Cell 4223 mV.
+- k10 was on the USB screen 4 s after the reset and moved the card: 1256
+  files copied and verified by hash. Carried over: config.cfg,
+  .resume.cfg, .playlist_control, rtc.dat and the k9 database (11 .tcd
+  files). k9's folder is now `E:\.rockbox-before-20261218-120019`.
+- FM presets clue: k9 had made `/.rockbox/fmpresets` (a valid directory,
+  short name FMPRES~1) but no file in it, so mkdir worked and the save's
+  creat() failed. Rockbox created `/Recordings` and a file in it fine.
+  k10's message gives the errno.
+
+Your tests: (to fill in)
