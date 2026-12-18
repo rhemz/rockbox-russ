@@ -210,6 +210,21 @@ sub file_is_newer {
     return 0;
 }
 
+# english.list caches the english id numbering for -b. The numbering depends on
+# the -t target and feature list as well as on the english file, so the cache is
+# only trusted when it is newer than the english file and its first line names
+# the same target string. Otherwise a feature change would leave every .lng
+# numbered for the old feature set.
+sub englist_usable {
+    my $list = "$binpath/english.list";
+    return 0 unless file_is_newer($list, $english);
+    open(my $fh, "<", $list) or return 0;
+    my $first = <$fh>;
+    close $fh;
+    return (defined $first && $first eq "#target:$target\n") ? 1 : 0;
+}
+my $englist_ok = $binary ? englist_usable() : 0;
+
 my %idmap;
 my %english;
 if($english) {
@@ -223,10 +238,11 @@ sub readenglish {
     my @idnum = ((0));       # start with a true number
     my @vidnum = ((0x8001)); # first voice id
 
-    if ($binary and file_is_newer("$binpath/english.list", $english)) {
+    if ($englist_ok) {
         open(ENG, "<$binpath/english.list") ||
             die "Error: can't open $binpath/english.list";
         while (<ENG>) {
+            next if /^#/;
             my ($user, $id, $value) = split ':', $_;
             $idmap[$user]{$id} = $value;
             $english{$id} = 1;
@@ -751,13 +767,18 @@ if($verbose) {
     }
 }
 
-if ($binary and !file_is_newer("$binpath/english.list", $english)) {
-    open(ENGLIST, ">$binpath/english.list") ||
-        die "Failed creating $binpath/english.list";
+if ($binary and !$englist_ok) {
+    # Write to a temporary name and rename it into place, so a parallel
+    # genlang never reads a half-written list.
+    my $tmplist = "$binpath/english.list.$$";
+    open(ENGLIST, ">$tmplist") ||
+        die "Failed creating $tmplist";
+    print ENGLIST "#target:$target\n";
     for my $user (keys %users) {
         for my $id (sort { $idmap[$user]{$a} <=> $idmap[$user]{$b} } keys %{$idmap[$user]}) {
             print ENGLIST "$user:$id:$idmap[$user]{$id}\n";
         }
     }
     close ENGLIST;
+    rename($tmplist, "$binpath/english.list") or unlink($tmplist);
 }
