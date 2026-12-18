@@ -587,6 +587,12 @@ static void create_dos_name(unsigned char *basisname,
             basisname[i++] = c;
     }
 
+    /* a name cut short is lossy too: without a "~n" tail "13-Fixed-Bold.fnt"
+       became 13-FIXED.FNT, the real 8.3 name of "13-Fixed.fnt", and Windows
+       then opened the wrong file by that name */
+    if (*name && (!ext || name < ext))
+        *np = 0;
+
     /* pad both name and extension */
     while (i < 11)
         basisname[i++] = ' ';
