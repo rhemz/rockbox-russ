@@ -72,7 +72,7 @@ Housekeeping: once k10 is fine you can delete the older
 
 ## 4. Database
 
-- [ ] Settings > General Settings > Database > **Initialize Now**: it
+- [x] Settings > General Settings > Database > **Initialize Now**: it
       stops playback and builds in the foreground, as on k8, then the
       Database browser works **without a reboot**. The folder count should
       be your music folders, not thousands. This result is what upstream
@@ -163,4 +163,10 @@ Flash and card move, 2026-12-18 12:00 (flashmigrate.sh):
   creat() failed. Rockbox created `/Recordings` and a file in it fine.
   k10's message gives the errno.
 
-Your tests: (to fill in)
+Your tests (2026-12-18):
+
+- Database (section 4): works. Initialize Now built and the Database
+  browser worked without a reboot. You then marked upstream PR
+  jaydens-tasty-slop/rockbox#35 ready for review, and its Testing
+  paragraph now gives this result.
+- The rest: (to fill in)

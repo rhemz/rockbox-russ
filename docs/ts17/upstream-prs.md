@@ -62,7 +62,9 @@ this player and not others.>
 
 **Testing.** <Build check (compiler, what built). Hardware: what was seen
 before and after, on which player; say plainly if anything is still
-pending (and keep the PR a draft until it isn't).>
+pending (and keep the PR a draft until it isn't). If the build that ran on
+the player isn't this branch (say, the fork's build on an older upstream
+base), say so, and name what was checked by the build only.>
 
 **Provenance.** <Where the facts came from (Rockbox code, measurements);
 "written by a session that has not read stock firmware".>
@@ -72,7 +74,8 @@ pending (and keep the PR a draft until it isn't).>
 
 - Record the PR's URL and state in `upstream-suggestions.md` (the item's
   "Status").
-- Once the owner's hardware test passes, edit the Testing paragraph and
-  mark the PR ready (`gh pr ready`).
+- Once the owner's hardware test passes, edit the Testing paragraph
+  (`gh pr edit --body-file`) to give only what the owner saw, and mark the
+  PR ready (`gh pr ready`) unless the owner already has.
 - Upstream's maintainer has so far re-implemented outside PRs in his own
   way rather than merging them; that still counts as fixed.

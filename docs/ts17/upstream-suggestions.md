@@ -51,9 +51,11 @@ Every change in this fork gets this assessment (CLAUDE.md).
      instead of wrapping.
 
    The fix is config only. Status: k8 ran with all of them; on k9 the
-   owner hit the database symptoms; k10 has them in `ts17.h`.
-   **Sent 2026-12-18 as draft PR jaydens-tasty-slop/rockbox#35**, the
-   first upstream PR and the model for the rest (`upstream-prs.md`):
+   owner hit the database symptoms; k10 has them in `ts17.h`, and on k10
+   Initialize Now works without a reboot (owner, 2026-12-18).
+   **Sent 2026-12-18 as PR jaydens-tasty-slop/rockbox#35, ready for
+   review** (draft until that test passed), the first upstream PR and the
+   model for the rest (`upstream-prs.md`):
    - Two commits, in `ts17.h` only. The TS28 is left alone because it
      isn't tested.
    - Upstream's newer master shows a "Database full" splash under
@@ -64,7 +66,9 @@ Every change in this fork gets this assessment (CLAUDE.md).
      Export/Import, the Auto-Resume menu and PictureFlow's database
      integration (as on the YP3).
 
-   Next: mark it ready once the owner's k10 database test passes.
+   Next: the maintainer's review. Its Testing paragraph says the
+   hardware build was the fork's (older upstream base, other local
+   changes), so the `english.lang` change is checked by the build only.
 
 ## Hardware facts (for upstream's analyst and fact gate)
 

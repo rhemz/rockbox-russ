@@ -46,7 +46,7 @@ Legend:
 | USB screen: play/pause 3 s = charge only, on/off 3 s = download mode | ✅ k5-k9 | |
 | Windows Eject leaves the USB screen | 🧪 k10 | for charge only until unplugged |
 | Charge-only USB mode | ✅ k9 | |
-| Database | 🧪 k10 | builds in the foreground, no reboot, skips `/.rockbox`; low-memory mode drops Export/Import, the Auto-Resume menu and PictureFlow's database integration (sent upstream: jaydens-tasty-slop/rockbox#35, draft) |
+| Database | ✅ k10 | builds in the foreground, no reboot, skips `/.rockbox`; low-memory mode drops Export/Import, the Auto-Resume menu and PictureFlow's database integration (sent upstream: jaydens-tasty-slop/rockbox#35, ready for review) |
 | FM radio, RDS | ✅ k9 | upstream's |
 | FM auto-scan keeps the screen lit | 🧪 k10 | |
 | FM presets save | ⚠️ k9 | the save fails; k10 shows the error code |
