@@ -155,3 +155,8 @@ Record sectors written, the image's sha256 and the card counts in
   write code for upstream. Sessions here have; contributions go as bug
   reports, facts for its fact gate, or code from a fresh session that never
   saw stock firmware (docs/ts17/upstream-suggestions.md).
+- Sending a PR upstream (only with the owner's go): follow
+  `docs/ts17/upstream-prs.md`. That covers the implementer brief, a branch
+  from `upstream/master` in its own worktree, the draft until a hardware
+  test, and the description template. The first one, "ts17: build the
+  database without a reboot", is the model.

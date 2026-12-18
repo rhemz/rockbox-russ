@@ -72,10 +72,14 @@ Housekeeping: once k10 is fine you can delete the older
 
 ## 4. Database
 
-- [ ] Settings > General Settings > Database > **Initialize Now**: it
+- [x] Settings > General Settings > Database > **Initialize Now**: it
       stops playback and builds in the foreground, as on k8, then the
       Database browser works **without a reboot**. The folder count should
-      be your music folders, not thousands.
+      be your music folders, not thousands. This result is what upstream
+      PR jaydens-tasty-slop/rockbox#35 waits for before it leaves draft.
+      With this mode, Database > Export and Import, the Auto-Resume
+      settings menu and PictureFlow's database links are gone, as on the
+      YP3 and on k8.
 
 ## 5. USB
 
@@ -158,11 +162,16 @@ Flash and card move, 2026-12-18 12:00 (flashmigrate.sh):
   short name FMPRES~1) but no file in it, so mkdir worked and the save's
   creat() failed. Rockbox created `/Recordings` and a file in it fine.
   k10's message gives the errno.
-
 - Voice files, 12:22: the Zira ones were replaced on the card (and in the
   staged folder) by Kokoro's, made for k10's string set. US English is
   af_nicole, UK English bf_isabella: 1006 of 1006 clips each, about 9 min
   per language with 16 runs at once. All six files were checked by hash
   on the card.
 
-Your tests: (to fill in)
+Your tests (2026-12-18):
+
+- Database (section 4): works. Initialize Now built and the Database
+  browser worked without a reboot. You then marked upstream PR
+  jaydens-tasty-slop/rockbox#35 ready for review, and its Testing
+  paragraph now gives this result.
+- The rest: (to fill in)

@@ -50,9 +50,25 @@ Every change in this fork gets this assessment (CLAUDE.md).
    - `HAVE_YESNO_WORDWRAP`: on the narrow screen, yes/no prompts scroll
      instead of wrapping.
 
-   The fix is config only, in `tengsen.h`. Status: k8 ran with all of
-   them; on k9 the owner hit the database symptoms; k10 has them in
-   `ts17.h`. Highest value and lowest risk, and it needs no new code.
+   The fix is config only. Status: k8 ran with all of them; on k9 the
+   owner hit the database symptoms; k10 has them in `ts17.h`, and on k10
+   Initialize Now works without a reboot (owner, 2026-12-18).
+   **Sent 2026-12-18 as PR jaydens-tasty-slop/rockbox#35, ready for
+   review** (draft until that test passed), the first upstream PR and the
+   model for the rest (`upstream-prs.md`):
+   - Two commits, in `ts17.h` only. The TS28 is left alone because it
+     isn't tested.
+   - Upstream's newer master shows a "Database full" splash under
+     `TAGCACHE_LOWMEM` whose string exists only for `yp3`. So the PR also
+     makes that `english.lang` selector `yp3,ts17`. This fork needs the
+     same when it next syncs upstream.
+   - Trade-off stated in the PR: the low-memory database drops Database
+     Export/Import, the Auto-Resume menu and PictureFlow's database
+     integration (as on the YP3).
+
+   Next: the maintainer's review. Its Testing paragraph says the
+   hardware build was the fork's (older upstream base, other local
+   changes), so the `english.lang` change is checked by the build only.
 
 ## Hardware facts (for upstream's analyst and fact gate)
 
