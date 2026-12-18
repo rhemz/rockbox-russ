@@ -75,7 +75,11 @@ Housekeeping: once k10 is fine you can delete the older
 - [ ] Settings > General Settings > Database > **Initialize Now**: it
       stops playback and builds in the foreground, as on k8, then the
       Database browser works **without a reboot**. The folder count should
-      be your music folders, not thousands.
+      be your music folders, not thousands. This result is what upstream
+      PR jaydens-tasty-slop/rockbox#35 waits for before it leaves draft.
+      With this mode, Database > Export and Import, the Auto-Resume
+      settings menu and PictureFlow's database links are gone, as on the
+      YP3 and on k8.
 
 ## 5. USB
 
