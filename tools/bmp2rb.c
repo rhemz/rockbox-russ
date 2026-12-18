@@ -38,6 +38,9 @@
 #include <sys/types.h>
 #include <sys/stat.h>
 #include <fcntl.h>
+#ifdef __CYGWIN__
+#include <sys/cygwin.h>
+#endif
 
 #define debugf printf
 
@@ -557,6 +560,18 @@ void generate_c_source(char *id, char* header_dir, int width, int height,
     }
 
     if (create_bm) {
+#ifdef __CYGWIN__
+        /* Under Cygwin/MSYS2 the header path is a POSIX one (/c/...); a
+         * native Windows cross compiler reading this file needs C:/... */
+        char win_name[1024];
+        if (cygwin_conv_path(CCP_POSIX_TO_WIN_A, header_name, win_name,
+                             sizeof(win_name)) == 0) {
+            for (char *p = win_name; *p; p++)
+                if (*p == '\\')
+                    *p = '/';
+            fprintf(f, "#include \"%s\"\n", win_name);
+        } else
+#endif
         fprintf(f, "#include \"%s\"\n", header_name);
     }
 

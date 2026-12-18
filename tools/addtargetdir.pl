@@ -21,6 +21,9 @@ my $src;
 
 # Split the input file on any runs of '\' and whitespace.
 for (split(/[\s\\]+/m, <STDIN>)) {
+# A native Windows compiler run from MSYS2 prints drive paths (C:/...):
+# write them as MSYS paths (/c/...), which make and the rest of this expect.
+    s{^([A-Za-z]):/}{"/" . lc($1) . "/"}e;
     /^(\/)?[^:]+(\:)?$/;
 # Save target and continue if this item ends in ':'
     if (!($2 && ($target=$&))) {
