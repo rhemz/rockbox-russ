@@ -15,9 +15,9 @@
 set -e
 L=${1:?usage: make-voice.sh LANG [VOICE]}
 case "$L" in                       # the owner's voices
-    english-us) DEFAULT_VOICE=af_bella ;;
-    english)    DEFAULT_VOICE=bf_emma ;;
-    *)          DEFAULT_VOICE=af_bella ;;
+    english-us) DEFAULT_VOICE=af_nicole ;;   # the owner's pick, 2026-12-18
+    english)    DEFAULT_VOICE=bf_isabella ;; # the owner's pick, 2026-12-18
+    *)          DEFAULT_VOICE=af_nicole ;;
 esac
 V=${2:-$DEFAULT_VOICE}
 H=$(cd "$(dirname "$0")" && pwd)

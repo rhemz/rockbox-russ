@@ -8,7 +8,7 @@
 set -e
 . "$(dirname "$0")/kokoro-env.sh"
 OUT=${1:?usage: voice-samples.sh OUTDIR ["TEXT"]}
-TEXT=${2:-"Main Menu. Settings. General Settings. Database. Initialize Now. Now Playing. Shuffle. FM Radio. 87.5 megahertz. Battery: 45 percent. Rockbox."}
+TEXT=${2:-"Main Menu. Settings. General Settings. Database. Initialize Now. Now Playing. Shuffle. FM Radio. 87.5. Battery: 45 percent. Rockbox."}
 kokoro_check
 mkdir -p "$OUT"
 i=0

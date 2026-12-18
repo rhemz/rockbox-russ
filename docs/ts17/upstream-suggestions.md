@@ -7,6 +7,15 @@ has been sent; each needs the owner's go.
 "Tested" below means tested on the owner's TS17; "k10" means built into
 k10 and still to be tested there.
 
+How each section would go upstream:
+- **Bug reports** and **hardware facts**: as an issue.
+- **Generic fixes** and **features**: as a PR whose code a fresh session
+  writes from the description (the clean room, below), or as an issue
+  first when upstream might not want it.
+- **Not for upstream**: the owner's preferences.
+
+Every change in this fork gets this assessment (CLAUDE.md).
+
 ## How upstream takes contributions (its AGENTS.md)
 
 - **Clean room.** Driver code is written only from documented facts by an
@@ -152,6 +161,11 @@ k10 and still to be tested there.
     contributors.
 21. **A power-on press held into Rockbox** no longer counts towards a
     power-off (button-ts17.c). Tested on k9.
+22. **Natural voice files** (Kokoro through sherpa-onnx, local, Apache-2.0;
+    `tools/ts17/voice/`). Upstream ships no voice files for the TS17.
+    Ours are Windows scripts; an engine for Rockbox's own `tools/voice.pl`
+    would let a Linux CI make them. Best raised as an issue first. Status:
+    k10 voice files made with it.
 
 ## Not for upstream
 
@@ -159,6 +173,7 @@ k10 and still to be tested there.
 - No welcome screen on the owner's TS17 (`apps/plugins/SOURCES`): a
   preference.
 - `tools/ts17/` (Windows dev loop): upstream asks for auto-rockbox.
-- Voice files made with the Microsoft voice: its terms are unchecked.
+- Voice files made with the Microsoft voice: its terms are unchecked. The
+  Kokoro voice choice (Nicole, Isabella) is a preference.
 - The FM preset error message with the file name and errno: a diagnostic
   until the cause is found.

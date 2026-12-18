@@ -99,8 +99,12 @@ Housekeeping: once k10 is fine you can delete the older
 ## 7. Voice (after the Kokoro voice files are on the card)
 
 - [ ] Settings > General Settings > Voice > Voice Menus: On. Menus are
-      spoken in the voice you picked, natural rather than robotic. Then
-      set it back to Off if you don't want it.
+      spoken by Kokoro's Nicole (US English, your language) instead of
+      Zira. With Settings > General Settings > Language set to English
+      (UK), it's Isabella. Then set Voice Menus back to Off if you don't
+      want it.
+- [ ] FM radio with voice on: a frequency is spoken as the number only
+      ("eighty seven point five"), with no "megahertz".
 
 ## 8. Clock
 

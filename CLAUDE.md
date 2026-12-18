@@ -18,9 +18,12 @@ the private backup repo `rea\rockbox-ts17` (the independent port at k8:
 
 - **Never co-sign commits**: no `Co-Authored-By` or "generated with" lines,
   ever (also in `~/.claude/CLAUDE.md`).
-- **This repo**: full permission to commit, branch and push to `origin`
-  (granted 2026-12-18). Pull requests to upstream only with the owner's
-  explicit go; none to official Rockbox.
+- **This repo**: full permission to commit, branch, push and open pull
+  requests on `origin` (granted 2026-12-18). **Everything goes through a
+  pull request on this fork; never commit or push straight to `master`
+  unless the owner says so for that change** (owner, 2026-12-18). Pull
+  requests to upstream only with the owner's explicit go; none to
+  official Rockbox.
 - **Plan first** for anything risky; ask before any flash write outside the
   dev loop.
 - **Flash safety**: never write NOR below 0x14000. The image goes at NOR
@@ -38,6 +41,22 @@ the private backup repo `rea\rockbox-ts17` (the independent port at k8:
 - Doom: the owner doesn't care; it stays out of TS17 builds.
 - Deliver work as one numbered test build (kN) with a test plan of exact
   menu paths, checked in the code first; record the results.
+- **With every change** (owner, 2026-12-18):
+  1. Update `README.md`: the current build, the feature status table, and
+     the differences from upstream (behaviour and defaults, configuration,
+     performance, drivers and shared code).
+  2. Update the modes and keys flow diagram (mermaid, in `README.md`)
+     when starting, stopping, USB, charging, recovery, screen or key
+     behaviour changed.
+  3. Assess whether the change should go upstream, and how: an issue (a
+     bug report, or hardware facts for upstream's fact gate), a PR (code
+     written by a fresh session that never read stock firmware; see
+     "Upstream" below), or not at all (a preference). Record the verdict
+     in `docs/ts17/upstream-suggestions.md` and say it in the summary.
+     Nothing is sent upstream without the owner's go.
+- Each pull request on this fork (rhemz/rockbox-russ) carries its
+  summary, test notes and upstream verdict; work goes on a branch, never
+  on `master` (see "This repo" above).
 
 ## Owner's preferences in this build
 
@@ -52,7 +71,9 @@ first keypress in the dark only lights the screen unless music plays;
 the radio; headphone unplug pauses; USB-screen holds (on/off 3 s =
 download mode, play/pause 3 s = charge only); Windows' Eject leaves the
 USB screen; no welcome screen, ever; an unset clock starts 2027-01-01;
-language US English; no upstream themes (2026-12-18).
+language US English; no upstream themes; voice files in Kokoro's
+af_nicole (US English) and bf_isabella (English), FM frequencies spoken as
+the bare number (2026-12-18).
 
 ## Build (Windows, MSYS2 bash: `rea\tools\msys64\usr\bin\bash.exe -l`)
 
