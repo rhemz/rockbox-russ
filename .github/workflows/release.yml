@@ -1,24 +1,27 @@
 # Release: build each player's firmware, codecs, plugins and card tree from
 # source with tools/yp3/release.sh (PLAYER picks the player) and package
-# them for the rockslop flasher. A rolling release: every push to master
-# (or a manual run) publishes one release named after the version the
-# players' boot screens show, the commit's hash and date (tools/version.sh
-# with the commit's time as SOURCE_DATE_EPOCH, as release.sh builds it),
-# with a package for each player, and only when every player built; a push
-# that only changes the issue forms doesn't. Pull requests build and keep
+# them for the rockslop flasher. A manual run on master publishes one
+# release named after the version the players' boot screens show, the
+# commit's hash and date (tools/version.sh with the commit's time as
+# SOURCE_DATE_EPOCH, as release.sh builds it), with a package for each
+# player, and only when every player built. Pull requests build and keep
 # the packages as workflow artifacts only.
+#
+# This fork has few Actions minutes: nothing builds on a push, and a pull
+# request builds only while it has the run-ci label (adding the label
+# starts the build). Upstream builds every push and pull request.
 
 name: release
 
 on:
-  push:
-    branches: [master]
-    paths-ignore: ['.github/ISSUE_TEMPLATE/**']
   pull_request:
+    types: [opened, synchronize, reopened, labeled]
   workflow_dispatch:
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  # adding a label other than run-ci gets a group of its own, so it doesn't
+  # cancel a build in progress
+  group: ${{ github.workflow }}-${{ github.ref }}${{ github.event.action == 'labeled' && github.event.label.name != 'run-ci' && format('-{0}', github.run_id) || '' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
@@ -30,12 +33,18 @@ env:
   ROCKSLOP_REF: fa68c97cdf30d9011f28ec544baf4a1739fdc3b4
   # What is not built from source: the staged themes (the YP3's and the
   # TS17's) and RockGPT's models (release.sh, YP3_ASSETS), a release asset
-  # of this repository
-  YP3_ASSETS: ${{ github.server_url }}/${{ github.repository }}/releases/download/yp3-assets-3/yp3-assets-3.tar.xz
+  # of upstream's repository (this fork has no copy)
+  YP3_ASSETS: ${{ github.server_url }}/jaydens-tasty-slop/rockbox/releases/download/yp3-assets-3/yp3-assets-3.tar.xz
   YP3_ASSETS_SHA256: 754769b1e55ab2464cfb5ac922581f63dc90a964a6338b7b17585fefb325723d
 
 jobs:
   build:
+    # a manual run, or a pull request with run-ci (and, when a label was
+    # just added, only if that label is run-ci)
+    if: >-
+      github.event_name != 'pull_request' ||
+      (contains(github.event.pull_request.labels.*.name, 'run-ci') &&
+      (github.event.action != 'labeled' || github.event.label.name == 'run-ci'))
     strategy:
       # every player's build runs to the end, for its log; the release
       # still needs them all
