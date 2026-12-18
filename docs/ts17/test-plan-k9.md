@@ -154,4 +154,15 @@ step 1, flash `rea\build\ts17-everyday\rockbox-ts17-everyday-k8.bin`
 
 ## Results
 
-(to fill in from the owner's tests)
+Flash and card move, 2026-12-18 10:32 (flashmigrate.sh):
+
+- Flash: 206 of 206 sectors written and read back at NOR 0x15000, sha256
+  matches the build. Cell 4222 mV.
+- Boot to USB: k9 was on the card's USB screen 4 s after the reset (E:
+  mounted 10:32:50), so the ported USB driver enumerates on hardware.
+- Card: 1257 files (78 MB) written over the new USB driver and verified
+  by hash, 0 differ, in 44 s. config.cfg, .resume.cfg and
+  .playlist_control carried over. Old folder:
+  E:\.rockbox-before-20261218-103253.
+
+Owner's tests: (to fill in)
