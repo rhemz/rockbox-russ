@@ -225,9 +225,9 @@ superdom.c
 rock88.c
 jetisland.c
 #endif
-#ifdef HAVE_KEY_TEXT
+#if defined(HAVE_KEY_TEXT) && !defined(TS17_LARK)
 /* first-boot welcome, run by the target's boot hook (AUTOROCK); in the
- * keymap's words (key_text()) */
+ * keymap's words (key_text()). Not on the TS17 (its owner's choice) */
 welcome.c
 #endif
 #if defined(HAVE_LCD_COLOR)

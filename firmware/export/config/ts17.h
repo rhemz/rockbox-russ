@@ -22,9 +22,20 @@
 #define HAVE_VOLUME_IN_LIST
 /* Its own keymap (apps/keymaps/keymap-ts17.c, chosen in apps/SOURCES): the
  * ring as the YP3's five keys, Vol+/Vol- the volume, on/off tapped Now
- * Playing from lists and the quickscreen from Now Playing, hold next the
+ * Playing from lists and the screen off on Now Playing, hold next the
  * quickscreen, hold previous the main menu */
 #define HAVE_QUICKSCREEN
+/* on/off tapped on Now Playing puts the screen out (ACTION_WPS_SCREEN_OFF);
+ * on a dark screen on/off only lights it (button.c) */
+#define HAVE_SCREEN_OFF_KEY
+/* On a dark screen with a track loaded (playing or paused), previous,
+ * play/pause and next control playback wherever the player is, as media
+ * keys, and light the screen; Now Playing keeps its own (its holds seek).
+ * button.c asks apps/misc.c (dark_media_key()) */
+#define HAVE_DARK_MEDIA_KEYS
+#define DARK_MEDIA_KEY_PREV      BUTTON_LEFT
+#define DARK_MEDIA_KEY_PLAYPAUSE BUTTON_SELECT
+#define DARK_MEDIA_KEY_NEXT      BUTTON_RIGHT
 /* on/off held while plugging USB in is the way to download mode: it must
  * not also swap the USB mode (usb.c) */
 #define USBPOWER_BTN_IGNORE BUTTON_POWER
@@ -50,6 +61,10 @@
  * button-ts17.c sets it up. The DAC's output stage, connected
  * (audiohw-lark.c): */
 #define HAVE_HEADPHONE_DETECTION
+/* The output stage comes up by the owner's own port's anti-pop sequence
+ * (audiohw-lark.c): the plain power-up made seconds of noise in the
+ * headphones at boot (k9, 2026-12-18) */
+#define LARK_DAC_ANTIPOP
 #define LARK_DAC_A0_CONNECTED 0x00e78fdfu
 #define LARK_DAC_A1_CONNECTED 0x00030000u
 /* Recording and the radio's audio: the ADC at 44.1 kHz (capture-lark.c),
@@ -97,6 +112,29 @@
 #define USB_WRITE_BUFFER_SIZE (16 * 1024)
 #endif
 
+/* From config/yp3.h, which the owner's own port (k1-k8) was built on, each
+ * for the reason given there; without them on k9 (2026-12-18):
+ * - TAGCACHE_LOWMEM: with no dircache or RAM database at 4 MiB the commit
+ *   had no buffer and waited for a reboot, and the scan walked the folders
+ *   database.ignore leaves out (/.rockbox) looking for an unignore */
+#define TAGCACHE_LOWMEM
+/* - the ring outlasts ~280 ms of CPU-bound work in another thread: long
+ *   directory scans yield per entry */
+#define HAVE_FS_SCAN_YIELD
+/* - no forced free-space recount (System > Running Time/Info): it reads
+ *   the whole FAT (~35 s on a 32 GB card), freezing the UI and starving
+ *   playback; FSInfo and allocations keep the count */
+#define HAVE_NO_FREE_RECOUNT
+/* - a seek on a track not loaded yet ends seek mode (else a hold-seek then
+ *   a skip could leave playback paused for good) */
+#define PLAYBACK_SEEK_UNLOADED_ENDS_FFRW
+/* - yes/no prompts wrap at spaces on this narrow screen */
+#define HAVE_YESNO_WORDWRAP
+
+/* Windows' Eject (every LUN ejected) leaves the USB screen for charge only
+ * until unplugged, as play/pause held on it does (usb_storage.c) */
+#define USB_LEAVE_ON_EJECT
+
 /* This build's defaults (the owner's choices, 2026-12-17) */
 /* Voice menus off (a voice file still loads, so they can be switched on) */
 #define DEFAULT_TALK_MENU           false
@@ -107,8 +145,15 @@
 /* DAC volume at first start, centibels (lark_codec.h) */
 #define LARK_VOLUME_DEFAULT         (-400)
 /* Keyclick loudness for Weak, Moderate, Strong, in percent of Rockbox's:
- * chosen by ear at the -40 dB default (apps/misc.c) */
-#define KEYCLICK_LEVEL_PCT          { 120, 140, 175 }
+ * chosen by ear (apps/misc.c); about 2 dB under the old port's 120/140/175,
+ * which sounded louder on this build's output (owner, 2026-12-18) */
+#define KEYCLICK_LEVEL_PCT          { 95, 110, 140 }
+/* Keyclicks in menus, lists and plugins only: none on Now Playing or the
+ * radio screen, lit or dark (apps/misc.c) */
+#define KEYCLICK_NOT_ON_PLAYERS
+/* A clock that lost its time (first start, or the cell ran flat) starts
+ * here, not at 2000-01-01 (rtc-lark.c) */
+#define LARK_RTC_START_YEAR         2027
 
 /* This player's pads, beside the family's (config/tengsen.h has the rules) */
 #define TS17_PADS(X) \
@@ -117,13 +162,8 @@
 #define LARK_BOARD_PADS(X) TENGSEN_PADS(X) TS17_PADS(X)
 
 /* The Lark chip code's switches, from this player's build switches */
-/* main.c's boot hook runs the first-boot welcome plugin, which returns at
- * once when it has been shown for this release; not in dev builds nor the
- * simulator (as the YP3's) */
-#if !defined(TS17_DEV) && !defined(SIMULATOR)
-#define AUTOROCK     PLUGIN_APPS_DIR "/welcome.rock"
-#define AUTOROCK_ARG "boot"
-#endif
+/* No first-boot welcome (the owner's choice): no AUTOROCK boot hook, and
+ * the welcome plugin is not built (apps/plugins/SOURCES) */
 
 #ifdef TS17_DEV
 #define LARK_DEV
