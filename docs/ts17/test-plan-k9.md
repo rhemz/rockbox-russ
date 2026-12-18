@@ -1,0 +1,157 @@
+# k9 test plan: first build of rockbox-russ
+
+k9 is upstream's TS17 port (Bluetooth, FM radio with RDS, microphone
+recording, 128 MHz, welcome screen, many more plugins) with the owner's
+features and preferences from k1-k8 on top (docs/ts17/integration.md).
+Build details and results: the "Build" and "Results" sections below.
+
+## 0. Flash and move the card (a few minutes)
+
+The module ID changed, so every codec and plugin on the card is replaced.
+The old `.rockbox` is kept whole as `E:\.rockbox-before-<date>`; your
+`config.cfg`, resume point and current playlist are carried over.
+
+1. Plug the player into the PC. On the USB screen hold **on/off for 3 s**
+   (download mode; the screen goes dark).
+2. Tell Claude "it's in download mode", or run it yourself in Git Bash:
+   ```
+   cd /c/Users/russ/Documents/Projects/rockbox-russ/tools/ts17
+   bash flashmigrate.sh /c/Users/russ/Documents/Projects/rea/build/russ-ts17/rockbox-ts17-russ-k9.bin \
+       /c/Users/russ/Documents/Projects/rea/build/russ-ts17-k9-card/.rockbox
+   ```
+   It flashes, boots, waits for E:, moves the card and checks every file
+   by hash.
+3. When it says done: unplug, then turn the player off (hold on/off 2 s)
+   and on again.
+
+**Going back to k8** if something is badly wrong: download mode as in
+step 1, flash `rea\build\ts17-everyday\rockbox-ts17-everyday-k8.bin`
+(`bash flashwatch.sh <that file>`), then on the PC rename
+`E:\.rockbox` to `E:\.rockbox-k9` and `E:\.rockbox-before-<date>` back to
+`E:\.rockbox`.
+
+## 1. First start
+
+- [ ] The boot logo shows "Unofficial Build" under it.
+- [ ] The first start shows upstream's welcome screen once; its text
+      should read "Main menu: hold previous, / or tap M in Now Playing. /
+      Tap on/off for Now Playing." (our keymap's words).
+- [ ] Menus are in US English, voice menus off (your config).
+- [ ] Set the clock again: Settings > Time & Date. (The new clock keeps
+      its state in `/.rockbox/rtc.dat`; the old `ts17-clock.bin` is
+      unused.)
+
+## 2. Keys: should feel exactly like k8
+
+- [ ] Lists: M/Back move, previous goes back, next or play/pause opens,
+      hold play/pause = context menu, **hold previous = main menu**,
+      **hold next = quickscreen**, **tap on/off = Now Playing**, Vol+/Vol-
+      change the volume.
+- [ ] Now Playing: **M tapped = main menu, M held = playlist**, **Back
+      tapped = files, Back held = stop**, previous/next skip (held: seek),
+      play/pause, Vol+/Vol-, **tap on/off = quickscreen**.
+- [ ] On-screen keyboard (e.g. rename a file): Vol+ moves the cursor back,
+      Vol- forward; hold previous or tap on/off cancels.
+- [ ] With the screen off and nothing playing, the first key only lights
+      the screen; while music plays, keys act at once.
+- [ ] Holding on/off for 2 s powers off; starting with a long on/off press
+      does not power it straight off again.
+
+## 3. Audio
+
+- [ ] MP3, FLAC, Ogg, M4A play; skip and seek.
+- [ ] **Unplug the headphones while playing: playback pauses** (Settings >
+      Playback Settings > Pause on Headphone Unplug > Pause on Headphone
+      Unplug: Pause, your current setting). Plug back in
+      and resume.
+- [ ] Keyclick (Settings > General Settings > System > Keyclick) at
+      Weak/Moderate/Strong sounds as in k8.
+
+## 4. USB
+
+- [ ] Plugged into the PC the card shows up as a drive.
+- [ ] **Speed:** copy a big file (100 MB+) from the player to the PC: should
+      take about 10 s per 100 MB (k8 speed). Copy one back: about 20 s per
+      100 MB. Compare the copies (e.g. `certutil -hashfile <file> SHA256` on
+      both).
+- [ ] Eject in Windows, unplug: the player goes back to its menus.
+- [ ] On the USB screen, **hold play/pause 3 s**: the drive disappears and
+      the player charges with its menus back, until unplugged.
+- [ ] Settings > General Settings > System > USB > USB Mode = Charge Only;
+      plug in: menus stay; hold any key but on/off while plugging in:
+      mass storage this time.
+- [ ] On the USB screen **hold on/off 3 s**: download mode (dark screen).
+      Tell Claude to boot it (lark boot), or unplug and hold on/off ~7 s
+      (upstream's notes; not tried on this player).
+
+## 5. New from upstream
+
+- [ ] **FM radio** (main menu > FM Radio, headphones in: they are the
+      antenna): previous/next tune one step, held they seek; M opens the
+      presets, M held switches scan/preset mode; play/pause mutes, held it
+      opens the radio menu; Vol keys change the volume; Back leaves with the
+      radio on, Back held turns it off; on/off leaves. RDS text if a
+      station sends it.
+- [ ] **Recording** (main menu > Recording, the built-in microphone):
+      play/pause starts and pauses; previous/next change the selected
+      setting, M/Back pick it; M held starts a new file; hold previous or
+      on/off leaves. Play the recording back from Files (/Recordings).
+- [ ] **Bluetooth** (Settings > Bluetooth): Power on, Scan, connect a
+      headset or speaker; play music through it; Disconnect. (Upstream: BT
+      gamepads and keyboards don't work yet.)
+- [ ] Battery level in the status bar looks plausible.
+
+## 6. Smaller things
+
+- [ ] Settings > Theme Settings > **Set As Backdrop** opens the backdrops
+      folder; picking cabbiev2.bmp shows the logo backdrop; Clear Backdrop
+      goes back to black.
+- [ ] System > Debug (Keep Out!) > **View OS stacks**: readable lines;
+      play/pause or next slides a line; any thread near 100 %?
+- [ ] Settings > General Settings > Database > Initialize Now: the database
+      builds (the old one was not carried over).
+- [ ] Plugins: a few games and apps open and quit (on/off or as the game
+      says). chip8 and midi have TS17 keys now (midi needs a patch set on
+      the card to play).
+
+## Questions for you
+
+1. Keymap: keep ours (as in k8), or try upstream's (M/Back move in Now
+   Playing too, on/off tap = home)?
+2. Upstream's release adds staged themes for the TS17 and RockGPT's models
+   from a release download (yp3-assets-3.tar.xz on its GitHub releases).
+   They weren't fetched. Want them?
+3. Which upstream suggestions (docs/ts17/upstream-suggestions.md) should be
+   sent, and how: upstream's clean-room rule means bug reports and facts,
+   or code from a fresh session.
+4. The welcome screen at first start: keep it?
+
+## Build (2026-12-18, 02:17)
+
+- Source: rockbox-russ master (upstream 9d8e019c7c + the commits listed by
+  `git log upstream/master..master`).
+- Configure: `--target=ts17 --ram=4 --rbdir=/.rockbox --type=N`, `EXTRA_DEFINES=-DTS17_RECOVERY_WATCHDOG`
+  (as upstream's release), Arm GNU 15.2 on Windows/MSYS2. Build folder
+  `rea\build\russ-ts17`.
+- Image: `rea\build\russ-ts17\rockbox-ts17-russ-k9.bin`, 843112 bytes, sha256
+  2da274af942de546a679526e281a7c67ce151d193119950458b9fa613b4cca1e; for NOR
+  0x15000 behind the stub. The ELF's stub sector matched the pinned stub
+  (aa13ea64...44f0f) and was dropped (`tools/ts17/mkimage.sh`). Core text
+  837280, data 9928, bss 398244.
+- Module build ID 0xbcfdfa29 (k8 was 0xf8e36fa6: every module replaced).
+- Card folder: `rea\build\russ-ts17-k9-card\.rockbox`, 1257 files: 44 codecs,
+  500 plugins, 48 languages, voice files for English and US English
+  (Windows speech, 918 + 134 strings, matching this build).
+- Not built with GCC 15 (upstream's GCC 10.3 builds them): 23 Arduboy games
+  (ardrivin, arduboy1010, ardulem, arduroad, arduwars, armageddon,
+  bangbang, beamemup, blockstacker, jezzball, n43, n44, rundhalloween,
+  rundino, solitairegb, starhonor, tiny2048, tinyasteroids, tinydepth,
+  tinyinvader, tinynstower, trialsofastarok, zuthsrah) and Pokitto's pzero;
+  they are absent. Pokitto's roadtrip data needs a network fetch (absent).
+- Not on the card: upstream's release assets (TS17 themes, RockGPT models).
+- Not tried on the player yet. The migration script was dry-run on a fake
+  card (1257 copied and verified, settings carried over).
+
+## Results
+
+(to fill in from the owner's tests)
