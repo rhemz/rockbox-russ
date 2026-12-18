@@ -61,7 +61,9 @@ void lark_dac_init(void)
 {
     lark_module_start(LARK_MODULE_DAC);
     lark_module_start(LARK_MODULE_ADC);     /* holds the reference */
+#ifndef LARK_DAC_ANTIPOP    /* else it comes up, charged, at power-up */
     LARK_REF_LDO_CTL = (LARK_REF_LDO_CTL & ~REF_FIELDS) | REF_RUN;
+#endif
     lark_dac_set_rate(44100);
     /* PCM buffer thresholds */
     LARK_DAC_PCMCTL = (LARK_DAC_PCMCTL & ~LARK_DAC_PCMCTL_CFG_MASK) |
@@ -96,6 +98,158 @@ static void apply_volume(void)
         LARK_DAC_ANALOG0 &= ~LARK_DAC_A0_MUTE;
 }
 
+#ifdef LARK_DAC_ANTIPOP
+/* The owner's own port's power-up (k1-k8, quiet on a TS17's headphones;
+ * k9's plain one below made seconds of noise at boot): the reference's
+ * capacitor fast-charged, then the output stage's parts switched on in a
+ * fixed order around two slow ramps of the output at 48 kHz. The values
+ * and order are those that port measured to work; the bits are not
+ * decoded. A stalled FIFO ends it early (antipop_failed) and the plain
+ * power-up still follows. */
+#define ANTIPOP_SPINS 200000            /* ~10 ms of polling */
+
+static bool antipop_failed;
+
+static void antipop_put(uint32_t l, uint32_t r)  /* one frame, when there is room */
+{
+    for (int i = 0; !antipop_failed; i++) {
+        if ((LARK_DAC_PCMSTAT & 0xffe) && (LARK_DAC_STAT & 0x3e)) {
+            LARK_DAC_FIFO0 = l;
+            LARK_DAC_FIFO0 = r;
+            return;
+        }
+        if (i > ANTIPOP_SPINS)
+            antipop_failed = true;
+    }
+}
+
+static void antipop_push(uint32_t v, int n)      /* without a room check */
+{
+    while (n--)
+        LARK_DAC_FIFO0 = v;
+}
+
+static void antipop_wait_empty(void)
+{
+    for (int i = 0; !antipop_failed && (LARK_DAC_PCMSTAT & 0xfff) != 0x800; i++)
+        if (i > 40 * ANTIPOP_SPINS)
+            antipop_failed = true;
+}
+
+/* VOL_L/R settle on 0 dB, acknowledging "level reached" */
+static void antipop_vol_0db(volatile unsigned long *reg)
+{
+    for (int i = 0; *reg & LARK_DAC_VOL_DONE; i++) {
+        *reg |= LARK_DAC_VOL_DONE;
+        if (i > ANTIPOP_SPINS)
+            return;
+    }
+    if ((*reg & LARK_DAC_VOL_LEVEL) != LARK_DAC_VOL_0DB) {
+        *reg = (*reg & ~LARK_DAC_VOL_LEVEL) | LARK_DAC_VOL_0DB;
+        for (int i = 0; !(*reg & LARK_DAC_VOL_DONE) && i < ANTIPOP_SPINS; i++)
+            ;
+        *reg |= LARK_DAC_VOL_DONE;
+    }
+}
+
+static void antipop_vref_on(void)
+{
+    uint32_t v = LARK_REF_LDO_CTL;
+    LARK_REF_LDO_CTL = (v & 0xfff3fff3u) | 0x803c0u;
+    LARK_REF_LDO_CTL |= 1;
+    if (!(v & 1)) {                     /* was off: fast-charge it */
+        LARK_REF_LDO_CTL |= 2;
+        udelay(10000);
+        LARK_REF_LDO_CTL &= ~2u;
+    }
+    udelay(1000);
+    LARK_REF_LDO_CTL = (LARK_REF_LDO_CTL & 0xfff3fff3u) | 0xc;
+}
+
+static void antipop_on(void)
+{
+    uint32_t keep, v;
+
+    audio_pll_set(48000);
+    LARK_CLK_DAC = (LARK_CLK_DAC & ~LARK_CLK_DAC_DIV_MASK) | LARK_CLK_DAC_DIV_OSR2;
+    antipop_vref_on();
+    keep = LARK_DAC_FIFOCTL;
+    LARK_DAC_DIGCTL = (LARK_DAC_DIGCTL & ~LARK_DAC_DIGCTL_CFG_MASK) |
+                      LARK_DAC_DIGCTL_OSR2 | LARK_DAC_DIGCTL_RUN;
+    LARK_DAC_VOL_L &= ~LARK_DAC_VOL_FADE;
+    LARK_DAC_VOL_R &= ~LARK_DAC_VOL_FADE;
+    LARK_DAC_ANALOG0 &= ~0x08000000u;
+    LARK_DAC_ANALOG0 &= ~0x06000000u;
+    LARK_CLK_DAC |= LARK_CLK_DAC_FIFO;
+    LARK_DAC_DIGCTL |= LARK_DAC_DIGCTL_FIFO0;
+    LARK_DAC_DIGCTL &= ~LARK_DAC_DIGCTL_FIFO1;
+    LARK_DAC_ANALOG0 |= 0x10000;
+    LARK_DAC_ANALOG0 |= 1;
+    LARK_DAC_ANALOG1 &= ~0x30000u;
+    LARK_DAC_ANALOG1 &= ~0x40000u;
+    LARK_DAC_ANALOG0 |= 0x4000;
+    LARK_DAC_ANALOG0 |= 6;
+    LARK_DAC_ANALOG0 |= 0x140;
+    LARK_DAC_ANALOG0 |= 0x1400;
+    LARK_DAC_ANALOG0 |= 0x2200;
+    LARK_DAC_ANALOG0 |= 0x140000;
+    LARK_DAC_ANALOG0 |= 0xe00000;
+    antipop_vol_0db(&LARK_DAC_VOL_L);
+    antipop_vol_0db(&LARK_DAC_VOL_R);
+
+    LARK_DAC_FIFOCTL = 0x7301;          /* FIFO0 on, fed by the CPU */
+    LARK_DAC_ANALOG1 |= 0x400000;
+    LARK_DAC_ANALOG1 |= 0x800000;
+    antipop_push(0x7fffff00, 8);
+    udelay(2000);
+    LARK_DAC_ANALOG1 |= 5;
+    LARK_DAC_ANALOG1 |= 0x5000;
+    antipop_push(0x7fffff00, 8);
+    udelay(2000);
+    LARK_DAC_ANALOG1 |= 0x28;
+    LARK_DAC_ANALOG1 |= 0x140;
+
+    v = 0;                              /* 0 to negative full scale */
+    do {
+        antipop_put(v, v);
+        v -= 0x1f4000;
+    } while (v != 0x7ff2c000 && !antipop_failed);
+    antipop_wait_empty();
+    antipop_push(0x80000100, 4);
+    udelay(2000);
+    LARK_DAC_ANALOG0 |= 0xa0000;
+    LARK_DAC_ANALOG0 |= 0x880;
+    LARK_DAC_ANALOG1 &= ~0x5000u;
+
+    v = 0;                              /* 0 to positive full scale */
+    do {
+        antipop_put(v, v);
+        v += 0xfa000;
+    } while (v != 0x800d4000 && !antipop_failed);
+    antipop_wait_empty();
+    antipop_push(0x7fffff00, 4);
+    udelay(2000);
+    LARK_DAC_ANALOG1 &= ~5u;
+    LARK_DAC_ANALOG1 &= ~0x5000u;
+    LARK_DAC_ANALOG1 &= ~0x140u;
+    LARK_DAC_ANALOG1 &= ~0x28u;
+    LARK_DAC_ANALOG1 &= ~0x400000u;
+    LARK_DAC_ANALOG1 &= ~0x800000u;
+    antipop_push(0, 4);
+    udelay(2000);
+    LARK_DAC_FIFOCTL = keep;
+    LARK_DAC_ANALOG0 |= 0x20;
+    LARK_DAC_ANALOG0 &= ~0x400000u;
+    udelay(2000);
+    LARK_DAC_ANALOG0 &= ~0x20u;
+
+    /* back to this driver's own settings */
+    LARK_REF_LDO_CTL = (LARK_REF_LDO_CTL & ~REF_FIELDS) | REF_RUN;
+    lark_dac_set_rate(dac_rate);
+    dev_log("dac: anti-pop %s", antipop_failed ? "stalled" : "done");
+}
+#endif /* LARK_DAC_ANTIPOP */
+
 /* Output stage power-up: the analog supply's bit 4 cleared (no sound with
  * it set), FIFO0 clocked and feeding the digital path, and the stage put
  * straight into its connected state. A cold power-up thumps (about -11 dBFS
@@ -105,6 +259,13 @@ static void apply_volume(void)
 void lark_dac_power_up(void)
 {
     LARK_AVDDLDO_CTL &= ~LARK_AVDDLDO_BIT4;
+#ifdef LARK_DAC_ANTIPOP
+    static bool antipop_ran = false;    /* once, from cold */
+    if (!antipop_ran) {
+        antipop_ran = true;
+        antipop_on();
+    }
+#endif
     LARK_CLK_DAC |= LARK_CLK_DAC_FIFO;
     LARK_DAC_DIGCTL = (LARK_DAC_DIGCTL | LARK_DAC_DIGCTL_FIFO0) &
                       ~LARK_DAC_DIGCTL_FIFO1;
