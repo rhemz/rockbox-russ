@@ -151,7 +151,7 @@ static void lock_font_handle(int handle, bool lock)
 
 void font_lock(int font_id, bool lock)
 {
-#if CONFIG_CPU == SL6801
+#if CONFIG_CPU == SL6801 || CONFIG_CPU == LARK
     /* FONT_UI (== MAXFONTS) is an alias that font_get() resolves: pin the
      * real UI font. Unpinned, it moved while a caller held its struct font
      * across glyph loads from the card, and the stale cache pointers wrote
