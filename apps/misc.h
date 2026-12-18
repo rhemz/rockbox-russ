@@ -254,6 +254,10 @@ void push_activity_without_refresh(enum current_activity screen);
 void pop_current_activity(void);
 void pop_current_activity_without_refresh(void);
 enum current_activity get_current_activity(void);
+#ifdef HAVE_DARK_MEDIA_KEYS
+/* previous, play/pause and next as media keys on a dark screen (button.c) */
+void dark_media_keys_init(void);
+#endif
 #if defined(HAVE_TOUCH_GESTURES) || defined(HAVE_USB_SETTINGS_RELOAD)
 /* A plugin runs, its screen or one it opened on top */
 bool in_plugin_activity(void);

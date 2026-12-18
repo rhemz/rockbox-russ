@@ -209,6 +209,27 @@ static bool filter_first_keypress_not_playing(int button, int data)
 }
 #endif
 
+#if defined(HAVE_DARK_MEDIA_KEYS) && !defined(BOOTLOADER)
+/* A press on a dark screen may stand for another button (the apps' map:
+ * media keys while a track is loaded). The key that did is then held:
+ * its repeats and its release are dropped. */
+static int (*dark_press_map)(int button) = NULL;
+static int dark_press_held = BUTTON_NONE;
+
+void button_set_dark_press_map(int (*map)(int button))
+{
+    dark_press_map = map;
+}
+
+/* The button to post instead of btn, or BUTTON_NONE */
+static int dark_press(int btn)
+{
+    if (!dark_press_map || is_backlight_on(false))
+        return BUTTON_NONE;
+    return dark_press_map(btn);
+}
+#endif
+
 #ifdef HAVE_REMOTE_LCD
 static bool filter_first_remote_keypress_enabled(int button, int data)
 {
@@ -267,6 +288,10 @@ static void button_tick(void)
                 button_queue_try_post(BUTTON_REL | diff, data);
             else
                 skip_release = false;
+#if defined(HAVE_DARK_MEDIA_KEYS) && !defined(BOOTLOADER)
+        if (diff & dark_press_held)
+            dark_press_held = BUTTON_NONE;
+#endif
 #else
         button_queue_try_post(BUTTON_REL | diff, data);
 #endif
@@ -388,6 +413,16 @@ static void button_tick(void)
             {
                 if (repeat)
                 {
+#if defined(HAVE_DARK_MEDIA_KEYS) && !defined(BOOTLOADER)
+                    /* A dark press that stood for another button: held,
+                     * it does nothing more */
+                    if (btn == dark_press_held)
+                    {
+                        post = false;
+                        backlight_on();
+                    }
+                    else
+#endif
                     /* Only post repeat events if the queue is empty,
                      * to avoid afterscroll effects. */
                     if (button_queue_try_post(BUTTON_REPEAT | btn, data))
@@ -425,10 +460,21 @@ static void button_tick(void)
                     else
 #endif
                     {
+#if defined(HAVE_DARK_MEDIA_KEYS) && !defined(BOOTLOADER)
+                        int mapped = dark_press(btn);
+                        if (mapped != BUTTON_NONE)
+                        {
+                            button_queue_try_post(mapped, data);
+                            dark_press_held = btn;
+                            skip_release = true;
+                        }
+                        else
+#endif
                         skip_release = keypress_filter_fn(btn, data);
-#ifdef HAVE_KEYLOCK_SCREEN_OFF
+#if defined(HAVE_KEYLOCK_SCREEN_OFF) || defined(HAVE_SCREEN_OFF_KEY)
                         /* Power on a dark screen only lights it: its
-                         * release would lock the keys (action.c) */
+                         * release would lock the keys (action.c) or put
+                         * the screen out again (Now Playing) */
                         if (btn == BUTTON_POWER && !is_backlight_on(false))
                             skip_release = true;
 #endif

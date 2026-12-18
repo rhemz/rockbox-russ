@@ -62,6 +62,11 @@ void set_backlight_filter_keypress(int value);
 #ifdef HAVE_REMOTE_LCD
 void set_remote_backlight_filter_keypress(bool value);
 #endif
+#ifdef HAVE_DARK_MEDIA_KEYS
+/* A press on a dark screen may stand for another button: map (called from
+ * the tick) returns it, or BUTTON_NONE for the press itself */
+void button_set_dark_press_map(int (*map)(int button));
+#endif
 #endif
 
 /* button queue functions (in button_queue.c) */

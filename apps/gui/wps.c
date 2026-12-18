@@ -1107,6 +1107,12 @@ long gui_wps_show(void)
                 restore = true;
             }
             break;
+#ifdef HAVE_SCREEN_OFF_KEY
+            /* Out until a key lights it again (button.c) */
+            case ACTION_WPS_SCREEN_OFF:
+                backlight_off();
+                break;
+#endif
              /* this case is used by the softlock feature
               * it requests a full update here */
             case ACTION_REDRAW:

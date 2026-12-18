@@ -192,6 +192,9 @@ enum {
     ACTION_WPS_ABSETB_NEXTDIR, /* you shouldnt want to change dir in ab-mode */
     ACTION_WPS_ABRESET,
     ACTION_WPS_HOTKEY,
+#ifdef HAVE_SCREEN_OFF_KEY
+    ACTION_WPS_SCREEN_OFF, /* the backlight out until the next key */
+#endif
 
     /* list and tree page up/down */
     ACTION_LISTTREE_PGUP,/* optional */

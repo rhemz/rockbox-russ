@@ -1167,6 +1167,16 @@ void keyclick_click(bool rawbutton, int action)
     else
         last_button = BUTTON_NONE;
 
+#ifdef KEYCLICK_NOT_ON_PLAYERS
+    /* Menus, lists and plugins click; Now Playing and the radio don't */
+    if (do_beep)
+    {
+        enum current_activity screen = get_current_activity();
+        if (screen == ACTIVITY_WPS || screen == ACTIVITY_FM)
+            do_beep = false;
+    }
+#endif
+
     if (do_beep && keyclick_current_callback)
         do_beep = keyclick_current_callback(action, keyclick_data);
     keyclick_current_callback = NULL;
@@ -1937,6 +1947,32 @@ enum current_activity get_current_activity(void)
 {
     return current_activity[current_activity_top?current_activity_top-1:0];
 }
+
+#ifdef HAVE_DARK_MEDIA_KEYS
+/* button.c's map for a press on a dark screen (called from the tick): with
+ * a track loaded, playing or paused, the target's previous, play/pause and
+ * next keys become media keys, handled by default_event_handler() wherever
+ * the player is. Not on Now Playing, whose own keys do the same and more
+ * (holds seek). */
+static int dark_media_key(int button)
+{
+    if (!(audio_status() & AUDIO_STATUS_PLAY)
+        || get_current_activity() == ACTIVITY_WPS)
+        return BUTTON_NONE;
+    switch (button)
+    {
+        case DARK_MEDIA_KEY_PREV:      return BUTTON_MULTIMEDIA_PREV;
+        case DARK_MEDIA_KEY_PLAYPAUSE: return BUTTON_MULTIMEDIA_PLAYPAUSE;
+        case DARK_MEDIA_KEY_NEXT:      return BUTTON_MULTIMEDIA_NEXT;
+    }
+    return BUTTON_NONE;
+}
+
+void dark_media_keys_init(void)
+{
+    button_set_dark_press_map(dark_media_key);
+}
+#endif
 
 /* core_load_bmp opens bitmp filename and allocates space for it
 *  you must set bm->data with the result from core_get_data(handle)

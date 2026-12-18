@@ -9,11 +9,14 @@
  * Back down, previous back, next and play/pause in, hold play/pause the
  * screen's menu. The other three keys add: Vol+/Vol- the volume on Now
  * Playing, the radio and in lists, the text cursor in the keyboard; on/off
- * tapped Now Playing from a list, the quickscreen from Now Playing, back
- * elsewhere. Holds take the place of the YP3's Up+Left: hold previous is
- * the main menu (lists) or back (where previous changes a value), hold
- * next the quickscreen (lists). Now Playing: M tapped the main menu, held
- * the playlist; Back tapped the files, held stop. */
+ * tapped Now Playing from a list, the screen off on Now Playing, back
+ * elsewhere (on a dark screen it only lights it). Holds take the place of
+ * the YP3's Up+Left: hold previous is the main menu (lists) or back (where
+ * previous changes a value), hold next the quickscreen (lists). Now
+ * Playing: M tapped the main menu, held the playlist; Back tapped the
+ * files, held stop. On a dark screen with a track loaded, previous,
+ * play/pause and next are media keys anywhere but Now Playing
+ * (HAVE_DARK_MEDIA_KEYS, config/ts17.h). */
 #include "config.h"
 #include "action.h"
 #include "button.h"
@@ -69,7 +72,11 @@ static const struct button_mapping wps[] = {
     { ACTION_WPS_VOLUP, BUTTON_VOL_UP|BUTTON_REPEAT, BUTTON_NONE },
     { ACTION_WPS_VOLDOWN, BUTTON_VOL_DOWN, BUTTON_NONE },
     { ACTION_WPS_VOLDOWN, BUTTON_VOL_DOWN|BUTTON_REPEAT, BUTTON_NONE },
-#ifdef HAVE_QUICKSCREEN
+#if defined(HAVE_SCREEN_OFF_KEY)
+    /* the screen out (the owner's choice, 2026-12-18); a dark screen's
+     * on/off only lights it (button.c) */
+    { ACTION_WPS_SCREEN_OFF, BUTTON_POWER|BUTTON_REL, BUTTON_POWER },
+#elif defined(HAVE_QUICKSCREEN)
     { ACTION_WPS_QUICKSCREEN, BUTTON_POWER|BUTTON_REL, BUTTON_POWER },
 #else
     { ACTION_WPS_ID3SCREEN, BUTTON_POWER|BUTTON_REL, BUTTON_POWER },

@@ -479,6 +479,9 @@ static void init(void)
     settings_reset();
     settings_load();
     settings_apply(true);
+#ifdef HAVE_DARK_MEDIA_KEYS
+    dark_media_keys_init();
+#endif
     init_battery_tables();
 #ifdef HAVE_DIRCACHE
     init_dircache(true);
@@ -794,6 +797,9 @@ static void init(void)
     CHART(">settings_apply(true)");
     settings_apply(true);
     CHART("<settings_apply(true)");
+#ifdef HAVE_DARK_MEDIA_KEYS
+    dark_media_keys_init();
+#endif
 #ifdef HAVE_DIRCACHE
     CHART(">init_dircache(false)");
     init_dircache(false);
