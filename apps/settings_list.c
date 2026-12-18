@@ -39,6 +39,10 @@
 #include "settings_list.h"
 #include "usb.h"
 #include "audio.h"
+
+#ifndef DEFAULT_BL_FILTER_FFKP   /* a target's config may choose another */
+#define DEFAULT_BL_FILTER_FFKP BL_FILTER_FFKP_OFF
+#endif
 #include "power.h"
 #include "powermgmt.h"
 #include "kernel.h"
@@ -1537,9 +1541,12 @@ const struct settings_list settings[] = {
 #endif
 
 #ifdef HAVE_BACKLIGHT
-    OFFON_SETTING(0, bl_filter_first_keypress,
-                  LANG_BACKLIGHT_FILTER_FIRST_KEYPRESS, false,
-                  "backlight filters first keypress", NULL),
+    /* "off"/"on" as when it was a yes/no setting */
+    CHOICE_SETTING(0, bl_filter_first_keypress,
+                   LANG_BACKLIGHT_FILTER_FIRST_KEYPRESS, DEFAULT_BL_FILTER_FFKP,
+                   "backlight filters first keypress", "off,on,not playing",
+                   NULL, 3, ID2P(LANG_SET_BOOL_NO), ID2P(LANG_SET_BOOL_YES),
+                   ID2P(LANG_BACKLIGHT_FILTER_NOT_PLAYING)),
 #ifdef HAVE_REMOTE_LCD
     OFFON_SETTING(0, remote_bl_filter_first_keypress,
                   LANG_BACKLIGHT_FILTER_FIRST_KEYPRESS, false,

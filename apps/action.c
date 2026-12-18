@@ -39,6 +39,7 @@
 #include "splash.h"
 #include "settings.h"
 #include "misc.h"
+#include "audio.h"     /* audio_status(): SEL_ACTION_FFKP_NOTPLAYING */
 #ifdef HAVE_DEVLOG
 #include "devlog.h"     /* dead keys: log presses eaten below */
 #endif
@@ -1130,7 +1131,9 @@ static inline int do_backlight(action_last_t *last, action_cur_t *cur, int actio
     {
         action_handle_backlight(true, true);
         /* Handle first keypress enables backlight only */
-        if (has_flag(last->backlight_mask, SEL_ACTION_FFKEYPRESS) && bl_is_off)
+        if (has_flag(last->backlight_mask, SEL_ACTION_FFKEYPRESS) && bl_is_off
+            && !(has_flag(last->backlight_mask, SEL_ACTION_FFKP_NOTPLAYING)
+                 && audio_status() == AUDIO_STATUS_PLAY))
         {
             action       = ACTION_NONE;
             last->button = BUTTON_NONE;
@@ -1470,7 +1473,7 @@ int get_action_statuscode(int *button)
 #ifdef HAVE_BACKLIGHT
 /* Enable selected actions to leave the backlight off */
 void set_selective_backlight_actions(bool selective, unsigned int mask,
-                                                              bool filter_fkp)
+                                                              int filter_fkp)
 {
     action_handle_backlight(true, selective);
     if (selective) /* we will handle filter_first_keypress here so turn it off*/
@@ -1480,6 +1483,8 @@ void set_selective_backlight_actions(bool selective, unsigned int mask,
         if (filter_fkp)
         {
             action_last.backlight_mask |= SEL_ACTION_FFKEYPRESS;
+            if (filter_fkp == BL_FILTER_FFKP_NOT_PLAYING)
+                action_last.backlight_mask |= SEL_ACTION_FFKP_NOTPLAYING;
         }
     }
     else

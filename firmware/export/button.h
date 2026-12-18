@@ -55,7 +55,10 @@ int button_status_wdata(int *pdata);
 
 void button_set_flip(bool flip); /* turn 180 degrees */
 #ifdef HAVE_BACKLIGHT
-void set_backlight_filter_keypress(bool value);
+/* A keypress while the backlight is off only turns it on: never, always, or
+ * while no audio plays (playing, not paused, keys act in the dark) */
+enum { BL_FILTER_FFKP_OFF, BL_FILTER_FFKP_ON, BL_FILTER_FFKP_NOT_PLAYING };
+void set_backlight_filter_keypress(int value);
 #ifdef HAVE_REMOTE_LCD
 void set_remote_backlight_filter_keypress(bool value);
 #endif

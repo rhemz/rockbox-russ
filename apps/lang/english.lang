@@ -17793,3 +17793,17 @@
     ui_transitions: "Tiles"
   </voice>
 </phrase>
+<phrase>
+  id: LANG_BACKLIGHT_FILTER_NOT_PLAYING
+  desc: in lcd settings, "First Buttonpress Enables Backlight Only": only while no music plays
+  user: core
+  <source>
+    *: "When Not Playing"
+  </source>
+  <dest>
+    *: "When Not Playing"
+  </dest>
+  <voice>
+    *: "When not playing"
+  </voice>
+</phrase>

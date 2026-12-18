@@ -32,6 +32,9 @@
 #include "serial.h"
 #include "power.h"
 #include "powermgmt.h"
+#if defined(HAVE_BACKLIGHT) && !defined(BOOTLOADER)
+#include "audio.h"     /* audio_status(): BL_FILTER_FFKP_NOT_PLAYING */
+#endif
 #if defined(HAVE_SDL)
 #include <SDL.h>
 #if (SDL_MAJOR_VERSION > 1)
@@ -195,6 +198,16 @@ static bool filter_first_keypress_enabled(int button, int data)
     }
     return true;
 }
+
+#ifndef BOOTLOADER
+/* Playing (not paused): keys act in the dark, as with no filter */
+static bool filter_first_keypress_not_playing(int button, int data)
+{
+    if (audio_status() == AUDIO_STATUS_PLAY)
+        return filter_first_keypress_disabled(button, data);
+    return filter_first_keypress_enabled(button, data);
+}
+#endif
 
 #ifdef HAVE_REMOTE_LCD
 static bool filter_first_remote_keypress_enabled(int button, int data)
@@ -566,8 +579,13 @@ void button_set_flip(bool flip)
 #endif /* HAVE_LCD_FLIP */
 
 #ifdef HAVE_BACKLIGHT
-void set_backlight_filter_keypress(bool value)
+void set_backlight_filter_keypress(int value)
 {
+#ifndef BOOTLOADER
+    if (value == BL_FILTER_FFKP_NOT_PLAYING)
+        keypress_filter_fn = filter_first_keypress_not_playing;
+    else
+#endif
     if (!value)
         keypress_filter_fn = filter_first_keypress_disabled;
     else

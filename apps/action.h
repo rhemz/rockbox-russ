@@ -66,6 +66,7 @@
 #define SEL_ACTION_ALOCK_OK   0x400U/*autolock only active after key lock once*/
 #define SEL_ACTION_FFKEYPRESS 0x400U/* backlight Filter First Keypress active*/
 #define SEL_ACTION_ENABLED    0x800U
+#define SEL_ACTION_FFKP_NOTPLAYING 0x1000U/* FFKEYPRESS only while audio is not playing */
 /* Selective Actions flags */
 
 #if !defined(HAS_BUTTON_HOLD)
@@ -87,7 +88,7 @@ void action_autosoftlock_init(void);
 /* Enable selected actions to leave the backlight off
 * mask is combination of Selective action selection flags */
 void set_selective_backlight_actions(bool selective, unsigned int mask,
-                                                             bool filter_fkp);
+                                     int filter_fkp); /* BL_FILTER_FFKP_* */
 #endif
 
 #endif /* defined(HAVE_BACKLIGHT) || !defined(HAS_BUTTON_HOLD) */
