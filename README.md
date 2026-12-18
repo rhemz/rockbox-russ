@@ -48,7 +48,7 @@ Legend:
 | USB mass storage | ✅ k9 | reads 8-10 MB/s from the player |
 | USB writes to the player | ⚠️ k9 | 3.3-3.5 MB/s, against 5-5.5 on k8. k11 times where it goes; OUT DMA is being tried in the RAM test image only |
 | USB transfer stats (System > Debug) | 🧪 k11 | USB receive against card write timing; play/pause clears |
-| USB RAM test image (not a build: test only) | 🧪 k11 | 1 MiB RAM disk instead of the card, card writes refused, OUT DMA modes picked by `tools/ts17/usbramtest.cs` |
+| USB RAM test image (not a build: test only) | 🧪 k11 | 1 MiB RAM disk instead of the card, card writes dropped, OUT DMA modes picked by `tools/ts17/usbramtest.cs` |
 | USB screen: play/pause 3 s = charge only, on/off 3 s = download mode | ✅ k5-k9 | |
 | Windows Eject leaves the USB screen | 🧪 k10 | for charge only until unplugged |
 | Charge-only USB mode | ✅ k9 | |
@@ -104,7 +104,7 @@ Legend:
   - `KEYCLICK_NOT_ON_PLAYERS` and `KEYCLICK_LEVEL_PCT`
   - `USB_LEAVE_ON_EJECT`
   - `LARK_RTC_START_YEAR`
-  - `TS17_USB_RAMTEST` (a build define, test image only): mass storage serves a RAM disk (`USB_USE_RAMDISK`, `USB_STORAGE_ALLOC_HARD`), card writes are refused, and USB OUT DMA runs in the modes the PC picks
+  - `TS17_USB_RAMTEST` (a build define, test image only): mass storage serves a RAM disk (`USB_USE_RAMDISK`, `USB_STORAGE_ALLOC_HARD`), card writes are dropped (reported done, never made), and USB OUT DMA runs in the modes the PC picks
   - `DEFAULT_TALK_MENU`, `DEFAULT_BACKDROP`, `DEFAULT_BL_FILTER_FFKP`, `LARK_VOLUME_DEFAULT`
 - **Normal builds:**
   - `USB_NUM_ENDPOINTS` 3
@@ -126,7 +126,7 @@ Legend:
 | `firmware/target/arm/lark/usb-drv-lark-dma.c` | the k-port's USB driver, used in normal builds (dev builds keep upstream's `usb-drv-lark.c`, whose extra endpoints carry the serial console); times bulk OUT transfers; OUT DMA variants only in the RAM test image |
 | `firmware/target/arm/lark/xferstats-lark.c` | USB and card transfer timing for System > Debug > USB transfer stats |
 | `firmware/target/arm/lark/usb-ramtest-lark.c` | the USB RAM test (test image only): RAM disk layout, checks on every sector that arrives, STATS.TXT, card-read load |
-| `firmware/target/arm/lark/sd-lark.c` | write and read timing; the RAM test image refuses card writes |
+| `firmware/target/arm/lark/sd-lark.c` | write and read timing; the RAM test image drops card writes |
 | `firmware/target/arm/lark/audiohw-lark.c` | optional anti-pop power-up |
 | `firmware/target/arm/lark/rtc-lark.c` | settable start year for an unset clock |
 | `firmware/target/arm/tengsen/ts17/button-ts17.c` | headphone detect, USB-screen holds, power-on press guard |

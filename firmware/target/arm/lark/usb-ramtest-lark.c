@@ -2,7 +2,7 @@
 /*
  * TS17 USB RAM test (TS17_USB_RAMTEST, ts17.h): a test image, never a
  * release. Mass storage serves a 1 MiB RAM disk in place of the card and
- * the card is never written (sd-lark.c refuses), so USB OUT DMA can be
+ * the card is never written (sd-lark.c drops writes), so USB OUT DMA can be
  * tried where a fault costs nothing. The owner's rule: OUT DMA reaches a
  * real card only after this test has reproduced its old fault (about 1 in
  * 100 transfers wrong alongside the card's DMA, 2026-12-16) and then run
@@ -429,9 +429,11 @@ void usb_ramtest_reading(unsigned int sector, unsigned int count)
          (unsigned long)rt.pieces_dma, (unsigned long)rt.bad_dma,
          (unsigned long)rt.pieces_cpu, (unsigned long)rt.bad_cpu,
          (unsigned long)rt.pieces_unknown, (unsigned long)rt.bad_unknown);
-    outf(&o, "bad_cbws %lu card_load_reads %lu card_load_errors %lu\r\n",
+    outf(&o, "bad_cbws %lu card_load_reads %lu card_load_errors %lu"
+         " card_writes_dropped %lu\r\n",
          (unsigned long)rt.bad_cbws, (unsigned long)rt.load_reads,
-         (unsigned long)rt.load_errors);
+         (unsigned long)rt.load_errors,
+         (unsigned long)lark_xstats.wr_dropped);
     for (int i = 0, n = lark_xstats_line(0, NULL, 0); i < n; i++) {
         lark_xstats_line(i, line, sizeof(line));
         outf(&o, "%s\r\n", line);
@@ -470,7 +472,7 @@ void usb_ramtest_reading(unsigned int sector, unsigned int count)
 int usb_ramtest_line(int i, char *buf, size_t len)
 {
     if (!buf || !len)
-        return 7;
+        return 8;
     switch (i) {
     case 0:
         snprintf(buf, len, "RAM test mode 0x%03lx",
@@ -501,9 +503,13 @@ int usb_ramtest_line(int i, char *buf, size_t len)
                  (unsigned long)rt.load_reads,
                  (unsigned long)rt.load_errors);
         break;
+    case 7:
+        snprintf(buf, len, " card writes dropped %lu",
+                 (unsigned long)lark_xstats.wr_dropped);
+        break;
     default:
         buf[0] = '\0';
         break;
     }
-    return 7;
+    return 8;
 }

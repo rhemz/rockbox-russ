@@ -4,7 +4,7 @@ Writing to the player is the slow direction: 3.3-3.5 MB/s on k9/k10,
 against 5-5.5 on k8. The faster way, USB OUT by DMA, corrupted a card on
 2026-12-16 and has been off since. Your rule: it reaches a real card only
 after a RAM test has reproduced that fault. You agreed (2026-12-18) that
-a Rockbox image serving a RAM disk, with card writes refused, counts as
+a Rockbox image serving a RAM disk, with card writes blocked, counts as
 that RAM test. This plan does two things:
 
 1. **The USB RAM test** (a test image, not k11): it tries to reproduce
@@ -31,9 +31,10 @@ What the image does differently:
 
 - Over USB the PC sees a 1 MiB RAM disk called **TS17RAMTEST**, not your
   card. The card isn't visible to the PC at all.
-- **It never writes the card.** The card driver refuses every write in
-  this image, so nothing on the player sticks while it runs: settings,
-  resume point, clock file.
+- **It never writes the card.** The card driver drops every write in
+  this image and reports it done, so nothing on the player sticks while
+  it runs: settings, resume point, clock file. (Refusing them instead
+  made the file system panic when USB connected; seen 2026-12-18.)
 - The PC writes test data to the RAM disk. The player checks every
   sector as it arrives and records the USB transfer that brought it.
   The PC reads everything back and compares it too.

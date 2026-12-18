@@ -114,7 +114,7 @@
 
 /* The USB RAM test image (EXTRA_DEFINES -DTS17_USB_RAMTEST; a test image,
  * never a release): mass storage serves a 1 MiB RAM disk in place of the
- * card, card writes are refused (sd-lark.c), and USB OUT DMA runs in the
+ * card, card writes are dropped (sd-lark.c), and USB OUT DMA runs in the
  * modes the host picks through the disk's CONTROL.BIN, its results in
  * STATS.TXT (usb-ramtest-lark.c, tools/ts17/usbramtest.cs). The owner's
  * rule: OUT DMA reaches a real card only after this test has reproduced

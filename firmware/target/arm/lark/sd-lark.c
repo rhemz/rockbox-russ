@@ -360,9 +360,15 @@ static int transfer(sector_t start, int count, void *buf, bool write)
     if (count <= 0 || start + count > card_info.numblocks)
         return -EINVAL;
 #ifdef TS17_USB_RAMTEST
-    /* The USB RAM test image never writes the card (ts17.h) */
-    if (write)
-        return -EIO;
+    /* The USB RAM test image never writes the card (ts17.h). A write is
+     * dropped and reported done: the file system panics on a failed one
+     * (fat.c dc_writeback_callback(), when USB connects and it flushes
+     * what Rockbox wrote since boot). Its view of the card may then differ
+     * from the card until a reboot; the card stays as it was. */
+    if (write) {
+        lark_xstats.wr_dropped += count;
+        return 0;
+    }
 #endif
 
     mutex_lock(&sd_mutex);

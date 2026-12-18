@@ -7,7 +7,7 @@
  *
  * Also the hooks of the USB RAM test image (TS17_USB_RAMTEST,
  * usb-ramtest-lark.c): mass storage serves a RAM disk, card writes are
- * refused, and USB OUT DMA runs in the modes the host picks.
+ * dropped, and USB OUT DMA runs in the modes the host picks.
  */
 #ifndef XFERSTATS_LARK_H
 #define XFERSTATS_LARK_H
@@ -29,6 +29,7 @@ struct lark_xstats {
     uint32_t wr_calls, wr_blocks, wr_us, wr_max_us;
     uint32_t wr_data_us, wr_stop_us, wr_busy_us;    /* the parts of wr_us */
     uint32_t rd_calls, rd_blocks, rd_us;
+    uint32_t wr_dropped;            /* RAM test image: card writes dropped */
 };
 extern struct lark_xstats lark_xstats;
 
