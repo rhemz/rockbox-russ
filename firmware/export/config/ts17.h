@@ -20,6 +20,14 @@
  * the volume keys also change the volume in lists (keymap-yp3.c) */
 #define CONFIG_KEYPAD YP3_PAD
 #define HAVE_VOLUME_IN_LIST
+/* Its own keymap (apps/keymaps/keymap-ts17.c, chosen in apps/SOURCES): the
+ * ring as the YP3's five keys, Vol+/Vol- the volume, on/off tapped Now
+ * Playing from lists and the quickscreen from Now Playing, hold next the
+ * quickscreen, hold previous the main menu */
+#define HAVE_QUICKSCREEN
+/* on/off held while plugging USB in is the way to download mode: it must
+ * not also swap the USB mode (usb.c) */
+#define USBPOWER_BTN_IGNORE BUTTON_POWER
 /* key_text(): the keymap's words for Home, for the first-boot welcome and
  * plugins' start screens */
 #define HAVE_KEY_TEXT

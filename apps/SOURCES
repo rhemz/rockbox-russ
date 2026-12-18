@@ -322,6 +322,8 @@ keymaps/keymap-erosq.c
 keymaps/keymap-shanlingq1.c
 #elif CONFIG_KEYPAD == ECHO_R1_PAD
 keymaps/keymap-echor1.c
+#elif CONFIG_KEYPAD == YP3_PAD && defined(TS17_LARK)
+keymaps/keymap-ts17.c
 #elif CONFIG_KEYPAD == YP3_PAD
 keymaps/keymap-yp3.c
 #elif CONFIG_KEYPAD == TS28_PAD
