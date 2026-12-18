@@ -19,7 +19,7 @@ for f in $(find "$B/apps/plugins" -name '*.rock' -o -path '*/imageviewer/*.ovl')
     n=$(basename "$f"); base=${n%.*}
     case "$base" in
         sgt-*) dir=games/sgt_puzzles ;;
-        *) dir=$(sed -n "s/^$base,//p" "$SRC/CATEGORIES" | head -1) ;;
+        *) dir=$(tr -d '\r' < "$SRC/CATEGORIES" | sed -n "s/^$base,//p" | head -1) ;;
     esac
     [ -n "$dir" ] || dir=apps
     mkdir -p "$OUT/.rockbox/rocks/$dir"
@@ -38,7 +38,7 @@ for cf in "$SRC"/*/CARDFILES; do
     [ -f "$cf" ] || continue
     d=$(dirname "$cf"); name=$(basename "$d")
     built=$(find "$B/apps/plugins/$name" -name '*.rock' 2>/dev/null | head -1)
-    grep -v '^#' "$cf" | while read -r from to rock; do
+    tr -d '\r' < "$cf" | grep -v '^#' | while read -r from to rock; do
         [ -n "$from" ] || continue
         if [ -n "$rock" ]; then
             [ -f "$B/apps/plugins/$rock.rock" ] || continue
@@ -76,9 +76,9 @@ for doc in COPYING LICENSES; do
     cp "$RB/docs/$doc" "$OUT/.rockbox/docs/$doc.txt"
 done
 # viewers.config lines name viewers/<plugin>; keep those that were built.
-while IFS= read -r line; do
+tr -d '\r' < "$SRC/viewers.config" | while IFS= read -r line; do
     p=$(echo "$line" | cut -d, -f2)
-    [ -f "$OUT/.rockbox/rocks/$p.rock" ] && echo "$line"
-done < "$SRC/viewers.config" > "$OUT/.rockbox/viewers.config"
+    if [ -f "$OUT/.rockbox/rocks/$p.rock" ]; then echo "$line"; fi
+done > "$OUT/.rockbox/viewers.config"
 echo "$(find "$OUT/.rockbox/rocks" -name '*.rock' | wc -l) plugins, $(du -sh "$OUT/.rockbox/rocks" | cut -f1) in $OUT/.rockbox/rocks;" \
      "$(find "$OUT/.rockbox/licenses" -type f 2>/dev/null | wc -l) licence texts in $OUT/.rockbox/licenses"

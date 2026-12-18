@@ -19,6 +19,9 @@ rm -f "$OUT/.rockbox/rockbox.ts17"          # the firmware goes to flash
 sh "$R/tools/yp3/rocks.sh" "$B" "$OUT"
 tar -xf "$B/rockbox-full.tar" -C "$OUT" --skip-old-files \
     --exclude='*.rock' --exclude='*.ovl' .rockbox/rocks
+# buildzip.pl on Windows reads CRLF lists and leaves names ending in a CR
+# (a stray "viewers" file, empty folders): drop them
+find "$OUT" -depth -name "*$(printf '\r')" -exec rm -rf {} +
 for v in "$B"/voice-*/; do
     [ -d "$v" ] || continue
     cp "$v"*.voice "$v"*.talk "$OUT/.rockbox/langs/"
