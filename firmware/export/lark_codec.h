@@ -9,8 +9,10 @@
  * Volume in the DAC's own level (0.375 dB steps down to -71.25 dB); the
  * lowest setting mutes. Centibels. (L-F-0005) */
 #define LARK_VOLUME_MIN     (-720)
+#ifndef LARK_VOLUME_DEFAULT   /* a player's config may choose another */
 #define LARK_VOLUME_DEFAULT (-250)
-AUDIOHW_SETTING(VOLUME, "dB", 0, 1, -72, 0, -25)
+#endif
+AUDIOHW_SETTING(VOLUME, "dB", 0, 1, -72, 0, LARK_VOLUME_DEFAULT / 10)
 #ifdef HAVE_RECORDING
 /* ADC gains in 0.1 dB, set in 0.5 dB steps (capture-lark.c), from the
  * fields' nominal gains (L-F-0051). The line input is a tuner's, whose
