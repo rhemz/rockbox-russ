@@ -184,7 +184,7 @@ struct ep_state {
     bool blocking;
     bool zlp;           /* EP0 IN: a zero-length packet still to send */
     bool dma;           /* the DMA is moving this transfer */
-    uint32_t t0;        /* bulk OUT data: lark_usec() at the start */
+    uint32_t t0;        /* bulk OUT data: lark_xstats_usec() at the start */
 #ifdef TS17_USB_RAMTEST
     uint32_t mode;      /* RT_ bits this transfer runs with */
     uint32_t drained;   /* bytes the CPU took before the DMA started */
@@ -508,7 +508,7 @@ static bool is_out_data(unsigned n, bool in, uint32_t length)
 
 static void out_started(unsigned n, struct ep_state *s)
 {
-    uint32_t now = lark_usec();
+    uint32_t now = lark_xstats_usec();
     uint8_t cs = REG8(OUTCS(n));
 
     if (out_end_valid && now - out_end_us < 1000000) {
@@ -526,7 +526,7 @@ static void out_started(unsigned n, struct ep_state *s)
 
 static void out_finished(struct ep_state *s, int status, bool dma)
 {
-    uint32_t now = lark_usec(), us = now - s->t0;
+    uint32_t now = lark_xstats_usec(), us = now - s->t0;
 
     lark_xstats.out_xfers++;
     lark_xstats.out_kib += s->progress / 1024;

@@ -29,7 +29,7 @@
 /* TS17: transfer timing for System > Debug > USB transfer stats */
 #ifdef TS17_LARK
 #include "xferstats-lark.h"
-#define XS_NOW()        lark_usec()
+#define XS_NOW()        lark_xstats_usec()
 #define XS_ADD(f, v)    (lark_xstats.f += (v))
 #define XS_MAX(f, v)    do { if ((v) > lark_xstats.f) lark_xstats.f = (v); } while (0)
 #else

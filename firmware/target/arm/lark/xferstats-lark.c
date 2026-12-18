@@ -5,11 +5,36 @@
  */
 #include "config.h"
 #include "system.h"
+#include "kernel.h"
 #include <stdio.h>
 #include <string.h>
+#include "regs/cortex-m/cm_scb.h"
+#include "regs/cortex-m/cm_systick.h"
 #include "xferstats-lark.h"
 
 struct lark_xstats lark_xstats;
+
+/* As lark_usec(), but right in an interrupt handler too. There SysTick
+ * can have reloaded with its interrupt still pending: current_tick is not
+ * yet counted, and lark_usec() reads up to a tick (10 ms) early, so a
+ * difference came out "negative" (seen 2026-12-18, the RAM test's first
+ * runs). A pending SysTick with the count in the tick's first half means
+ * that reload has happened. */
+uint32_t lark_xstats_usec(void)
+{
+    int irq = disable_irq_save();
+    long tick = current_tick;
+    uint32_t reload = reg_readf(CM_SYSTICK_RVR, VALUE) + 1;
+    uint32_t now = reg_readf(CM_SYSTICK_CVR, VALUE);
+    bool pending = reg_readf(CM_SCB_ICSR, PENDSTSET);
+    restore_irq(irq);
+
+    if (pending && now >= reload / 2)
+        tick++;
+    now = MIN(now, reload - 1);
+    return (uint32_t)tick * (1000000 / HZ) +
+           (reload - 1 - now) / (reload / (1000000 / HZ));
+}
 
 void lark_xstats_reset(void)
 {

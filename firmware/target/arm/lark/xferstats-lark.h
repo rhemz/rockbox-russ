@@ -2,7 +2,7 @@
 /*
  * TS17: where a USB mass storage write's time goes. The USB driver times
  * its bulk OUT data transfers, the card driver its writes and reads (in
- * microseconds, lark_usec()); System > Debug > USB transfer stats shows
+ * microseconds, lark_xstats_usec()); System > Debug > USB transfer stats shows
  * them (xferstats-lark.c). Counters only: nothing here changes a transfer.
  *
  * Also the hooks of the USB RAM test image (TS17_USB_RAMTEST,
@@ -34,6 +34,9 @@ struct lark_xstats {
 extern struct lark_xstats lark_xstats;
 
 void lark_xstats_reset(void);
+
+/* Microseconds, for differences, right in interrupt handlers too */
+uint32_t lark_xstats_usec(void);
 
 /* Line I of the summary into BUF (at most 31 characters); returns the
  * number of lines */
