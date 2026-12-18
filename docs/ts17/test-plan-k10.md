@@ -162,6 +162,11 @@ Flash and card move, 2026-12-18 12:00 (flashmigrate.sh):
   short name FMPRES~1) but no file in it, so mkdir worked and the save's
   creat() failed. Rockbox created `/Recordings` and a file in it fine.
   k10's message gives the errno.
+- Voice files, 12:22: the Zira ones were replaced on the card (and in the
+  staged folder) by Kokoro's, made for k10's string set. US English is
+  af_nicole, UK English bf_isabella: 1006 of 1006 clips each, about 9 min
+  per language with 16 runs at once. All six files were checked by hash
+  on the card.
 
 Your tests (2026-12-18):
 
