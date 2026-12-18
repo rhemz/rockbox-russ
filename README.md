@@ -18,11 +18,15 @@ is specific to this fork.
 **Current build: k10** (flashed 2026-12-18). Its test plan is
 [docs/ts17/test-plan-k10.md](docs/ts17/test-plan-k10.md).
 
+**Next: k11** (built 2026-12-18, not flashed): k10 plus USB write timing,
+and a separate USB RAM test image for USB OUT DMA. Test plan:
+[docs/ts17/test-plan-k11.md](docs/ts17/test-plan-k11.md).
+
 ## Feature status
 
 Legend:
 - ✅ tested OK on the owner's TS17 (build noted)
-- 🧪 in k10, awaiting test
+- 🧪 in k10 or k11, awaiting test
 - ⚠️ known problem
 - ⏸ deferred
 - ➖ not in this fork
@@ -42,7 +46,9 @@ Legend:
 | Quiet boot with headphones in | 🧪 k10 | anti-pop power-up; k9 made noise |
 | Clock: set, kept over power-off | ✅ k9 | unset clock now starts 2027-01-01 (🧪 k10) |
 | USB mass storage | ✅ k9 | reads 8-10 MB/s from the player |
-| USB writes to the player | ⚠️ k9 | 3.3-3.5 MB/s, against 5-5.5 on k8; deferred (card write path) |
+| USB writes to the player | ⚠️ k9 | 3.3-3.5 MB/s, against 5-5.5 on k8. k11 times where it goes; OUT DMA is being tried in the RAM test image only |
+| USB transfer stats (System > Debug) | 🧪 k11 | USB receive against card write timing; play/pause clears |
+| USB RAM test image (not a build: test only) | 🧪 k11 | 1 MiB RAM disk instead of the card, card writes refused, OUT DMA modes picked by `tools/ts17/usbramtest.cs` |
 | USB screen: play/pause 3 s = charge only, on/off 3 s = download mode | ✅ k5-k9 | |
 | Windows Eject leaves the USB screen | 🧪 k10 | for charge only until unplugged |
 | Charge-only USB mode | ✅ k9 | |
@@ -98,6 +104,7 @@ Legend:
   - `KEYCLICK_NOT_ON_PLAYERS` and `KEYCLICK_LEVEL_PCT`
   - `USB_LEAVE_ON_EJECT`
   - `LARK_RTC_START_YEAR`
+  - `TS17_USB_RAMTEST` (a build define, test image only): mass storage serves a RAM disk (`USB_USE_RAMDISK`, `USB_STORAGE_ALLOC_HARD`), card writes are refused, and USB OUT DMA runs in the modes the PC picks
   - `DEFAULT_TALK_MENU`, `DEFAULT_BACKDROP`, `DEFAULT_BL_FILTER_FFKP`, `LARK_VOLUME_DEFAULT`
 - **Normal builds:**
   - `USB_NUM_ENDPOINTS` 3
@@ -109,24 +116,27 @@ Legend:
 | | Upstream | This fork |
 |---|---|---|
 | USB reads from the player | every packet moved by the CPU, one buffer per endpoint (~3.6 MB/s when this design was measured in the k-port) | packet buffers + EP1 IN by DMA: 8-10 MB/s (k9) |
-| USB writes to the player | CPU | CPU (OUT DMA corrupts data alongside the card's DMA, so it stays off): 3.3-3.5 MB/s on k9, 5-5.5 on k8 (⚠️ open) |
+| USB writes to the player | CPU | CPU (OUT DMA corrupted data alongside the card's DMA, so it stays off outside the RAM test image): 3.3-3.5 MB/s on k9, 5-5.5 on k8 (⚠️ open; k11 times the USB and card sides) |
 | Folder scans, free-space count | can freeze the UI | yield per entry; no forced full-FAT recount (~35 s on a 32 GB card) |
 
 ### Drivers and shared code
 
 | File | Change |
 |---|---|
-| `firmware/target/arm/lark/usb-drv-lark-dma.c` | the k-port's USB driver, used in normal builds (dev builds keep upstream's `usb-drv-lark.c`, whose extra endpoints carry the serial console) |
+| `firmware/target/arm/lark/usb-drv-lark-dma.c` | the k-port's USB driver, used in normal builds (dev builds keep upstream's `usb-drv-lark.c`, whose extra endpoints carry the serial console); times bulk OUT transfers; OUT DMA variants only in the RAM test image |
+| `firmware/target/arm/lark/xferstats-lark.c` | USB and card transfer timing for System > Debug > USB transfer stats |
+| `firmware/target/arm/lark/usb-ramtest-lark.c` | the USB RAM test (test image only): RAM disk layout, checks on every sector that arrives, STATS.TXT, card-read load |
+| `firmware/target/arm/lark/sd-lark.c` | write and read timing; the RAM test image refuses card writes |
 | `firmware/target/arm/lark/audiohw-lark.c` | optional anti-pop power-up |
 | `firmware/target/arm/lark/rtc-lark.c` | settable start year for an unset clock |
 | `firmware/target/arm/tengsen/ts17/button-ts17.c` | headphone detect, USB-screen holds, power-on press guard |
 | `firmware/drivers/button.c` | When Not Playing filter; hook for media keys on a dark screen; dark on/off only lights the screen |
-| `firmware/usbstack/usb_storage.c` | optional leave-on-eject |
+| `firmware/usbstack/usb_storage.c` | optional leave-on-eject; the RAM disk's memory is now allocated (it overran the buffer before); RAM test hooks |
 | `firmware/usb.c` | `usb_power_only_now()` |
 | `firmware/common/fat.c` | `~n` for names cut to 8 characters; build date while the clock is unset |
 | `firmware/common/vuprintf.c` | `%n` on players under 8 MiB |
 | `firmware/font.c` | UI font pin on the Lark |
-| `apps/` | keymap, screen-off action, media-key map, keyclick filter, backdrop picker, settable defaults, FM scan backlight and save diagnostics |
+| `apps/` | keymap, screen-off action, media-key map, keyclick filter, backdrop picker, settable defaults, FM scan backlight and save diagnostics, USB transfer stats screen |
 | `tools/genlang` | the English id cache is keyed on the features |
 | build scripts | Windows (MSYS2) fixes; `tools/yp3/rocks.sh` reads CRLF lists |
 

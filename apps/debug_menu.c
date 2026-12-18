@@ -3018,6 +3018,51 @@ static bool dbg_download_mode(void)
     }
     return false;
 }
+
+#ifdef TS17_LARK
+#include "xferstats-lark.h"
+/* Where a USB write's time goes, USB against the card (xferstats-lark.h),
+ * and in the USB RAM test image what its checks found; OK clears the
+ * timing */
+static const char *dbg_xfer_getname(int item, void *data, char *buf,
+                                    size_t len)
+{
+    (void)data;
+    int n = lark_xstats_line(0, NULL, 0);
+    if (item < n)
+        lark_xstats_line(item, buf, len);
+#ifdef TS17_USB_RAMTEST
+    else
+        usb_ramtest_line(item - n, buf, len);
+#endif
+    return buf;
+}
+
+static int dbg_xfer_action(int action, struct gui_synclist *lists)
+{
+    (void)lists;
+    if (action == ACTION_STD_OK) {
+        lark_xstats_reset();
+        splash(HZ / 2, "Cleared");
+        return ACTION_REDRAW;
+    }
+    return action;
+}
+
+static bool dbg_xfer_stats(void)
+{
+    struct simplelist_info info;
+    int count = lark_xstats_line(0, NULL, 0);
+#ifdef TS17_USB_RAMTEST
+    count += usb_ramtest_line(0, NULL, 0);
+#endif
+    simplelist_info_init(&info, "USB transfer stats", count, NULL);
+    info.get_name = dbg_xfer_getname;
+    info.action_callback = dbg_xfer_action;
+    info.timeout = HZ;                  /* live */
+    return simplelist_show_list(&info);
+}
+#endif /* TS17_LARK */
 #endif
 
 /****** The menu *********/
@@ -3155,6 +3200,9 @@ static const struct {
 #endif
 #if CONFIG_CPU == LARK
         {"Reboot to USB download mode", dbg_download_mode },
+#ifdef TS17_LARK
+        {"USB transfer stats", dbg_xfer_stats },
+#endif
 #endif
 };
 
