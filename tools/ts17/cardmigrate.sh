@@ -2,7 +2,9 @@
 # cardmigrate.sh CARDDIR : replace E:/.rockbox with the staged CARDDIR (after
 # a module build ID change: every codec and plugin must match the firmware).
 # The old folder is kept whole as E:/.rockbox-before-<date>, so going back is
-# a rename; the owner's settings, resume point and playlist are carried over.
+# a rename. The owner's own files are carried over: settings, resume point,
+# playlist, the clock's state and rate (rtc.dat), bookmarks, the database,
+# FM and recording presets.
 # Run from tools/ts17 with the player on its USB screen.
 set -e
 S=$(cd "$(dirname "$0")" && pwd)
@@ -15,8 +17,19 @@ mv "$CARD/.rockbox" "$OLD"
 echo "$(date +%T) old folder kept as $OLD"
 mkdir "$CARD/.rockbox"
 node "$S/cardsync.js" "$SRC" "$CARD/.rockbox" | tail -3
-for f in config.cfg .resume.cfg .playlist_control; do
-    if [ -f "$OLD/$f" ]; then cp -p "$OLD/$f" "$CARD/.rockbox/$f"; echo "kept $f"; fi
+for f in config.cfg .resume.cfg .playlist_control rtc.dat most-recent.bmark \
+         "$OLD"/database*.tcd "$OLD"/*.bmark; do
+    f=${f#"$OLD"/}
+    if [ -f "$OLD/$f" ] && [ ! -e "$CARD/.rockbox/$f" ]; then
+        cp -p "$OLD/$f" "$CARD/.rockbox/$f"; echo "kept $f"
+    fi
+done
+for d in fmpresets recpresets eqs playlist_catalog; do
+    if [ -d "$OLD/$d" ] && [ -n "$(ls -A "$OLD/$d")" ]; then
+        mkdir -p "$CARD/.rockbox/$d"
+        cp -pn "$OLD/$d"/* "$CARD/.rockbox/$d/" 2>/dev/null || true
+        echo "kept $d/"
+    fi
 done
 sync
 echo "$(date +%T) done: unplug, then turn the player off and on"
