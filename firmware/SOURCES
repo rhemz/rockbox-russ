@@ -2178,7 +2178,11 @@ target/arm/lark/rtc-lark.c
 target/arm/lark/stockfs-lark.c
 target/arm/lark/bt-lark.c
 #endif
+#if defined(TS17_LARK) && !defined(TS17_DEV)
+target/arm/lark/usb-drv-lark-dma.c
+#else
 target/arm/lark/usb-drv-lark.c
+#endif
 target/arm/lark/backlight-lark.c
 target/arm/lark/power-lark.c
 target/arm/lark/sd-lark.c

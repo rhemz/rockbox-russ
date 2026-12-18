@@ -83,6 +83,20 @@
 
 #define USB_PRODUCT_ID 0x0002   /* pid.codes test ID */
 
+/* Normal builds use usb-drv-lark-dma.c (firmware/SOURCES): EP1 bulk IN by
+ * DMA (channel 5, IRQ 32), EP2 bulk OUT by the CPU (its DMA, channel 6,
+ * corrupted data alongside the card's and stays off), several packet
+ * buffers per endpoint. Mass storage moves each host request in 16 KiB
+ * pieces, so the card works on one while USB moves the next; 64 KiB, the
+ * default for SD, is the host's whole request and leaves no overlap.
+ * Measured on a TS17: reads ~10.7 MiB/s, writes ~5.4 MiB/s. Dev builds
+ * keep usb-drv-lark.c and its endpoints for the serial console. */
+#ifndef TS17_DEV
+#define USB_NUM_ENDPOINTS 3
+#define USB_READ_BUFFER_SIZE  (16 * 1024)
+#define USB_WRITE_BUFFER_SIZE (16 * 1024)
+#endif
+
 /* This build's defaults (the owner's choices, 2026-12-17) */
 /* Voice menus off (a voice file still loads, so they can be switched on) */
 #define DEFAULT_TALK_MENU           false

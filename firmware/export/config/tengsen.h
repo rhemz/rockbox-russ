@@ -74,7 +74,9 @@
  * first request. USB_PRODUCT_ID is the player's. */
 #define HAVE_USBSTACK
 #define USB_HAS_BULK
+#ifndef USB_NUM_ENDPOINTS        /* a player's driver may use fewer */
 #define USB_NUM_ENDPOINTS 5
+#endif
 #define USB_DEVBSS_ATTR __attribute__((aligned(32)))
 #define USB_VENDOR_ID  0x1209   /* pid.codes test ID */
 #define HAVE_USB_POWER          /* "USB mode": mass storage or charge only */

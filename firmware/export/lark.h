@@ -158,6 +158,8 @@
  *   0x0b  USB (usb-drv-lark.c)
  *   0x1d  DMA channel 2: playback (pcm-lark.c)
  *   0x1f  DMA channel 4: capture (capture-lark.c)
+ *   0x20  DMA channel 5: USB EP1 IN (usb-drv-lark-dma.c, the TS17's normal
+ *         builds; channel 6, IRQ 0x21, is set up there but not used)
  *   0x25  GPIO: latched pins (gpio-lark.c: the panel's TE, touch)
  *   0x38  Bluetooth's controller (bt-lark.c)
  * DMA channels 1 (the LCD) and 3 (SD) are polled. */
