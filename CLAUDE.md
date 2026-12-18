@@ -18,9 +18,12 @@ the private backup repo `rea\rockbox-ts17` (the independent port at k8:
 
 - **Never co-sign commits**: no `Co-Authored-By` or "generated with" lines,
   ever (also in `~/.claude/CLAUDE.md`).
-- **This repo**: full permission to commit, branch and push to `origin`
-  (granted 2026-12-18). Pull requests to upstream only with the owner's
-  explicit go; none to official Rockbox.
+- **This repo**: full permission to commit, branch, push and open pull
+  requests on `origin` (granted 2026-12-18). **Everything goes through a
+  pull request on this fork; never commit or push straight to `master`
+  unless the owner says so for that change** (owner, 2026-12-18). Pull
+  requests to upstream only with the owner's explicit go; none to
+  official Rockbox.
 - **Plan first** for anything risky; ask before any flash write outside the
   dev loop.
 - **Flash safety**: never write NOR below 0x14000. The image goes at NOR
@@ -51,9 +54,9 @@ the private backup repo `rea\rockbox-ts17` (the independent port at k8:
      "Upstream" below), or not at all (a preference). Record the verdict
      in `docs/ts17/upstream-suggestions.md` and say it in the summary.
      Nothing is sent upstream without the owner's go.
-- Changes reach `master` through pull requests on this fork
-  (rhemz/rockbox-russ), each with its summary, test notes and upstream
-  verdict.
+- Each pull request on this fork (rhemz/rockbox-russ) carries its
+  summary, test notes and upstream verdict; work goes on a branch, never
+  on `master` (see "This repo" above).
 
 ## Owner's preferences in this build
 
