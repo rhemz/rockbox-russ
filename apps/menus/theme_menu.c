@@ -44,9 +44,10 @@
 #include "skin_engine/skin_engine.h"
 #include "splash.h"
 #include "icons.h"
-#ifdef HAVE_LCD_COLOR
+#if defined(HAVE_LCD_COLOR) || defined(HAVE_BACKDROP_IMAGE)
 #include "filetypes.h"
 #endif
+#include "string-extra.h"
 
 #ifdef HAVE_BACKDROP_IMAGE
 /**
@@ -64,6 +65,68 @@ static int clear_main_backdrop(void)
 }
 MENUITEM_FUNCTION(clear_main_bd, 0, ID2P(LANG_CLEAR_BACKDROP),
                   clear_main_backdrop, NULL, Icon_NOICON);
+
+#ifndef HAVE_NO_BACKDROP_FILES
+/**
+ * Pick a backdrop image from BACKDROP_DIR. The file browser hides /.rockbox
+ * unless Show Files is All, so this opens the backdrops folder directly and
+ * shows only folders and .bmp files; selecting one makes it the backdrop.
+ */
+static bool backdrop_show_item(char *name, int attr, struct tree_context *tc)
+{
+    (void)name;
+    (void)tc;
+    return (attr & ATTR_DIRECTORY) || (attr & FILE_ATTR_MASK) == FILE_ATTR_BMP;
+}
+
+static int browse_backdrops(void)
+{
+    char path[MAX_PATH];
+    const char *selected = NULL;
+    const char *cur = global_settings.backdrop_file;
+    size_t dirlen = sizeof(BACKDROP_DIR) - 1;
+
+    if (!dir_exists(BACKDROP_DIR))
+    {
+        splash(HZ, ID2P(LANG_PLAYLIST_DIRECTORY_ACCESS_ERROR));
+        return 0;
+    }
+
+    /* center on the current backdrop if it lives in BACKDROP_DIR */
+    if (!strncmp(cur, BACKDROP_DIR, dirlen) && cur[dirlen] == '/' &&
+        !strchr(cur + dirlen + 1, '/'))
+        selected = cur + dirlen + 1;
+
+    struct browse_context browse = {
+        .dirfilter = SHOW_ALL,
+        .flags = BROWSE_SELECTONLY | BROWSE_NO_CONTEXT_MENU | BROWSE_DIRFILTER,
+        .callback_show_item = backdrop_show_item,
+        .title = str(LANG_SET_AS_BACKDROP),
+        .icon = Icon_NOICON,
+        .root = BACKDROP_DIR,
+        .selected = selected,
+        .buf = path,
+        .bufsize = sizeof(path),
+    };
+
+    path[0] = '\0';
+    tree_get_context()->browse = NULL;  /* force root dir reload */
+    rockbox_browse(&browse);
+
+    if ((browse.flags & BROWSE_SELECTED) && path[0])
+    {
+        strmemccpy(global_settings.backdrop_file, path,
+                   sizeof(global_settings.backdrop_file));
+        skin_backdrop_load_setting();
+        viewportmanager_theme_changed(THEME_STATUSBAR);
+        skin_backdrop_show(sb_get_backdrop(SCREEN_MAIN));
+        settings_save();
+    }
+    return 0;
+}
+MENUITEM_FUNCTION(browse_bd, 0, ID2P(LANG_SET_AS_BACKDROP),
+                  browse_backdrops, NULL, Icon_NOICON);
+#endif /* !HAVE_NO_BACKDROP_FILES */
 #endif
 #ifdef HAVE_LCD_COLOR
 
@@ -455,6 +518,7 @@ MAKE_MENU(theme_menu, ID2P(LANG_THEME_MENU),
 #endif
             &show_icons,
 #if defined(HAVE_BACKDROP_IMAGE) && !defined(HAVE_NO_BACKDROP_FILES)
+            &browse_bd,
             &clear_main_bd,
 #endif
             &bars_menu,
