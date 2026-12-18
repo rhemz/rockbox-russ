@@ -1103,8 +1103,15 @@ void system_sound_play(enum system_sound sound)
 
     if (*params->setting)
     {
-        beep_play(params->frequency, params->duration,
-                  params->amplitude * *params->setting);
+        unsigned int amplitude = params->amplitude * *params->setting;
+#ifdef KEYCLICK_LEVEL_PCT
+        /* The target's loudness for each keyclick level, in percent */
+        static const unsigned short keyclick_pct[] = KEYCLICK_LEVEL_PCT;
+        if (params->setting == &global_settings.keyclick &&
+            *params->setting <= (int)ARRAYLEN(keyclick_pct))
+            amplitude = amplitude * keyclick_pct[*params->setting - 1] / 100;
+#endif
+        beep_play(params->frequency, params->duration, amplitude);
     }
 }
 
