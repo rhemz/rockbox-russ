@@ -38,6 +38,22 @@ the private backup repo `rea\rockbox-ts17` (the independent port at k8:
 - Doom: the owner doesn't care; it stays out of TS17 builds.
 - Deliver work as one numbered test build (kN) with a test plan of exact
   menu paths, checked in the code first; record the results.
+- **With every change** (owner, 2026-12-18):
+  1. Update `README.md`: the current build, the feature status table, and
+     the differences from upstream (behaviour and defaults, configuration,
+     performance, drivers and shared code).
+  2. Update the modes and keys flow diagram (mermaid, in `README.md`)
+     when starting, stopping, USB, charging, recovery, screen or key
+     behaviour changed.
+  3. Assess whether the change should go upstream, and how: an issue (a
+     bug report, or hardware facts for upstream's fact gate), a PR (code
+     written by a fresh session that never read stock firmware; see
+     "Upstream" below), or not at all (a preference). Record the verdict
+     in `docs/ts17/upstream-suggestions.md` and say it in the summary.
+     Nothing is sent upstream without the owner's go.
+- Changes reach `master` through pull requests on this fork
+  (rhemz/rockbox-russ), each with its summary, test notes and upstream
+  verdict.
 
 ## Owner's preferences in this build
 
@@ -52,7 +68,9 @@ first keypress in the dark only lights the screen unless music plays;
 the radio; headphone unplug pauses; USB-screen holds (on/off 3 s =
 download mode, play/pause 3 s = charge only); Windows' Eject leaves the
 USB screen; no welcome screen, ever; an unset clock starts 2027-01-01;
-language US English; no upstream themes (2026-12-18).
+language US English; no upstream themes; voice files in Kokoro's
+af_nicole (US English) and bf_isabella (English), FM frequencies spoken as
+the bare number (2026-12-18).
 
 ## Build (Windows, MSYS2 bash: `rea\tools\msys64\usr\bin\bash.exe -l`)
 
