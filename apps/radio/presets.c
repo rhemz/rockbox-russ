@@ -43,6 +43,8 @@
 #include "dir.h"
 #include "presets.h"
 #include "core_alloc.h"
+#include "backlight.h"
+#include <errno.h>
 
 static int curr_preset = -1;
 
@@ -255,7 +257,9 @@ void radio_save_presets(void)
         }
         else
         {
-            splash(HZ, ID2P(LANG_FM_PRESET_SAVE_FAILED));
+            /* the file and the reason, so a failure can be told apart */
+            splashf(HZ * 3, "%s: %s (%d)", str(LANG_FM_PRESET_SAVE_FAILED),
+                    filepreset[0] ? filepreset : "-", errno);
         }
         presets_put(presets);
     }
@@ -699,11 +703,21 @@ int presets_scan(void *viewports)
 
         tuner_set(RADIO_MUTE, 1);
 
+        long lit_tick = current_tick;
+        backlight_on();
         while(curr_freq <= fmr->freq_max)
         {
             int freq, frac;
             if(num_presets >= MAX_PRESETS || action_userabort(TIMEOUT_NOBLOCK))
                 break;
+
+            /* the screen stays lit while the scan runs: it shows the
+             * progress, and no key is pressed meanwhile */
+            if (TIME_AFTER(current_tick, lit_tick + HZ))
+            {
+                lit_tick = current_tick;
+                backlight_on();
+            }
 
             freq = curr_freq / FREQ_DISP_DIVISOR;
             frac = freq % 100;
