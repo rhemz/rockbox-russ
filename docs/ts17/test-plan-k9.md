@@ -165,4 +165,44 @@ Flash and card move, 2026-12-18 10:32 (flashmigrate.sh):
   .playlist_control carried over. Old folder:
   E:\.rockbox-before-20261218-103253.
 
-Owner's tests: (to fill in)
+Owner's tests (2026-12-18), and what k10 does about each:
+
+- Worked: menus in US English with no voice; setting the clock, which
+  stayed right through 2 minutes powered off; MP3, Ogg and M4A with skip
+  and seek; menu and playback keys; keyboard; power on/off; pause on
+  headphone unplug; USB drive; reading from the player at 8-10 MB/s;
+  charge-only mode; FM radio; recording; setting and clearing a backdrop;
+  View OS stacks; games.
+- Welcome screen at start: not wanted, ever. k10: no boot hook, plugin
+  not built.
+- The clock starts at 2000-01-01 when unset. k10: 2027-01-01.
+- Noise in the headphones at boot while the logo shows (not in k8). k10:
+  the k8 port's anti-pop power-up sequence (audiohw-lark.c,
+  LARK_DAC_ANTIPOP).
+- Tapping on/off on Now Playing opened the quickscreen. Wanted: the screen
+  off. k10: ACTION_WPS_SCREEN_OFF; on/off on a dark screen only lights
+  it.
+- With the screen off in the menus while music plays, previous, play and
+  next only lit the screen. Wanted: they control playback. k10:
+  HAVE_DARK_MEDIA_KEYS.
+- The database needed a reboot after Initialize Now and counted
+  /.rockbox. k10: TAGCACHE_LOWMEM (k8 had it).
+- Keyclicks a little louder than k8, and they clicked on Now Playing.
+  k10: about 2 dB quieter, and none on Now Playing or the radio screen.
+- Writing to the player ran at 3.3-3.5 MB/s, against 5-5.5 on k8.
+  Deferred by the owner (DMA writes later).
+- Eject in Windows left the USB screen up. k10: an eject leaves for
+  charge-only (USB_LEAVE_ON_EJECT).
+- Holding play/pause on the USB screen: Windows plays the disconnect
+  sound, then connect, then removal at unplug. Expected: the player
+  re-enumerates as a charge-only device, so it gets 500 mA.
+- FM: the screen went out during a scan; saving presets showed a generic
+  failure. k10: the screen stays lit while scanning; the failure message
+  gives the file and the error code (cause not found yet).
+- Battery dropped a notch quickly. Upstream's table was measured on a
+  TS17 (27 h run), while k8's was a guess, so it stays.
+- The CPU showed 96 MHz. That is the normal speed: it boosts to 128 MHz
+  only when busy (startup, heavy codecs, scans).
+- Bluetooth: to test later.
+- Answers: keep our keys (with the changes above); no upstream themes; no
+  welcome screen.

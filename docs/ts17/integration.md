@@ -33,4 +33,19 @@ or the owner chose ours.
 | Bluetooth, FM radio + RDS, recording, 128 MHz, battery offset, welcome screen, more plugins | yes | no | upstream | new for the owner |
 | Dev tools on Windows | auto-rockbox (Linux) | lark, flash/sync, card migration, voice scripts | ours in `tools/ts17/` | Windows host |
 
+After the owner's k9 tests (2026-12-18), k10 changes these:
+
+| Area | Upstream | Ours (k8) | In this fork from k10 | Why |
+|---|---|---|---|---|
+| DAC power-up | straight to connected (its comment: thumps, settles over seconds) | stock's anti-pop order: reference fast-charge, stages in order, two ramps | ours inside upstream's driver (`LARK_DAC_ANTIPOP`) | k9 made noise at boot; k8 didn't |
+| Low-memory switches | in yp3.h only, not tengsen.h | from yp3.h | ours: TAGCACHE_LOWMEM, HAVE_FS_SCAN_YIELD, HAVE_NO_FREE_RECOUNT, PLAYBACK_SEEK_UNLOADED_ENDS_FFRW, HAVE_YESNO_WORDWRAP in ts17.h | k9's database needed a reboot and scanned /.rockbox |
+| Battery table | measured on a TS17 (27 h run) | the YP3's, a guess | upstream | measured beats guessed |
+| CPU | 96 MHz, boosted to 128 MHz when busy | 96 MHz fixed | upstream | more headroom |
+| Welcome screen | first boot, once per release | none | none (no boot hook, plugin not built) | the owner's choice |
+| Now Playing on/off | (upstream's keymap: home) | quickscreen | screen off; dark on/off only lights | the owner's choice |
+| Dark screen, music on | keys act as in the screen shown | same | previous/play/next control playback outside Now Playing | the owner's choice |
+| Keyclick | Rockbox's | 120/140/175 % | 95/110/140 %, none on Now Playing or the radio | the owner's choice |
+| USB eject | stays on the USB screen (as official Rockbox) | same | leaves for charge only | the owner's choice |
+| Unset clock | 2000-01-01 | 2000-01-01 | 2027-01-01 | the owner's choice |
+
 Commits that carry our side are listed by `git log upstream/master..master`.

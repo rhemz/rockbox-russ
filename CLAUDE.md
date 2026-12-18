@@ -42,12 +42,17 @@ the private backup repo `rea\rockbox-ts17` (the independent port at k8:
 ## Owner's preferences in this build
 
 Own keymap (`apps/keymaps/keymap-ts17.c`: ring as the YP3's five keys,
-Vol keys = volume, on/off tapped = Now Playing / quickscreen / back, hold
-previous = main menu, hold next = quickscreen, keyboard Vol+ = cursor back);
-voice menus off; no backdrop (black); first keypress in the dark only
-lights the screen unless music plays; -40 dB first-start volume; keyclick
-120/140/175 %; headphone unplug pauses; USB-screen holds (on/off 3 s =
-download mode, play/pause 3 s = charge only); language US English.
+Vol keys = volume, on/off tapped = Now Playing from lists / screen off on
+Now Playing / back elsewhere, on/off on a dark screen only lights it, hold
+previous = main menu, hold next = quickscreen, keyboard Vol+ = cursor
+back); on a dark screen with a track loaded, previous/play/next control
+playback anywhere but Now Playing; voice menus off; no backdrop (black);
+first keypress in the dark only lights the screen unless music plays;
+-40 dB first-start volume; keyclick 95/110/140 %, none on Now Playing or
+the radio; headphone unplug pauses; USB-screen holds (on/off 3 s =
+download mode, play/pause 3 s = charge only); Windows' Eject leaves the
+USB screen; no welcome screen, ever; an unset clock starts 2027-01-01;
+language US English; no upstream themes (2026-12-18).
 
 ## Build (Windows, MSYS2 bash: `rea\tools\msys64\usr\bin\bash.exe -l`)
 
@@ -70,7 +75,12 @@ rebuilt and the card migrated.
 Then (MSYS2 bash, from the repo):
 - voice files: `BUILD=$B VOICETOOLS=/c/Users/russ/Documents/Projects/rea/build/voicetools
   bash tools/ts17/voice/make-voice.sh english-us` (and `english`); rebuild
-  them whenever `apps/lang/english.lang` or the features change.
+  them whenever `apps/lang/english.lang` or the features change. They are
+  spoken by Kokoro (neural, local; `tools/ts17/voice/get-kokoro.sh` once
+  fetches it into `rea\tools`), each language in the owner's chosen voice
+  (make-voice.sh's defaults); about 5 min per language.
+- card tar: `bash tools/ts17/fulltar.sh $B` (`make fulltar` stops at the
+  C++ games GCC 15 can't build).
 - card folder: `bash tools/ts17/stagecard.sh $B <new folder>`.
 - image: `bash tools/ts17/mkimage.sh $B` gives `$B/rockbox-nor-15000.bin`.
 
