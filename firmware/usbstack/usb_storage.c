@@ -40,6 +40,19 @@
 #define RAMDISK_SIZE 2048
 #endif
 
+#ifdef TS17_USB_RAMTEST
+/* The TS17's USB RAM test (target/arm/lark/usb-ramtest-lark.c): lays out
+ * the RAM disk, checks what the host writes, makes its stats file */
+void usb_ramtest_format(unsigned char *disk, unsigned int sectors);
+void usb_ramtest_reading(unsigned int sector, unsigned int count);
+void usb_ramtest_written(unsigned int sector, const unsigned char *data,
+                         unsigned int count);
+void usb_ramtest_bad_cbw(void);
+#define RAMTEST_HOOK(call) call
+#else
+#define RAMTEST_HOOK(call) do { } while (0)
+#endif
+
 /* These defaults allow the operation */
 #ifndef USBSTOR_READ_SECTORS_FILTER
 #define USBSTOR_READ_SECTORS_FILTER() ({ 0; })
@@ -88,6 +101,14 @@
 #endif /* USB_WRITE_BUFFER_SIZE */
 
 #define ALLOCATE_BUFFER_SIZE (2*MAX(READ_BUFFER_SIZE,WRITE_BUFFER_SIZE))
+
+/* What start_receiving_commands() allocates: the RAM disk goes after the
+ * transfer buffers */
+#ifdef USB_USE_RAMDISK
+#define ALLOCATE_RAMDISK_SIZE (RAMDISK_SIZE*SECTOR_SIZE)
+#else
+#define ALLOCATE_RAMDISK_SIZE 0
+#endif
 
 /* bulk-only class specific requests */
 #define USB_BULK_RESET_REQUEST   0xff
@@ -541,11 +562,12 @@ static void start_receiving_commands(void)
         return; /* already receiving */
 
     // Add 31 to handle worst-case misalignment
-    usb_handle = core_alloc_ex(ALLOCATE_BUFFER_SIZE + MAX_CBW_SIZE + 31,
-                               &buflib_ops_locked);
+    usb_handle = core_alloc_ex(ALLOCATE_BUFFER_SIZE + MAX_CBW_SIZE + 31 +
+                               ALLOCATE_RAMDISK_SIZE, &buflib_ops_locked);
 #ifdef USB_STORAGE_ALLOC_HARD
     if (usb_handle < 0)
-        usb_handle = alloc_hard(ALLOCATE_BUFFER_SIZE + MAX_CBW_SIZE + 31);
+        usb_handle = alloc_hard(ALLOCATE_BUFFER_SIZE + MAX_CBW_SIZE + 31 +
+                                ALLOCATE_RAMDISK_SIZE);
 #endif
     if (usb_handle < 0)
         panicf("%s(): OOM", __func__);
@@ -562,6 +584,7 @@ static void start_receiving_commands(void)
     ramdisk_buffer = tb.transfer_buffer + ALLOCATE_BUFFER_SIZE;
 #endif
 #endif
+    RAMTEST_HOOK(usb_ramtest_format(ramdisk_buffer, RAMDISK_SIZE));
     usb_drv_recv_nonblocking(EP_OUT, cbw_buffer, MAX_CBW_SIZE);
 }
 
@@ -652,6 +675,9 @@ static void usb_storage_transfer_complete(int ep,int dir,int status,int length)
                 memcpy(ramdisk_buffer + cur_cmd.sector*cur_cmd.block_size,
                         cur_cmd.data[cur_cmd.data_select],
                         MIN(WRITE_BUFFER_SIZE/cur_cmd.block_size, cur_cmd.count)*cur_cmd.block_size);
+                RAMTEST_HOOK(usb_ramtest_written(cur_cmd.sector,
+                        cur_cmd.data[cur_cmd.data_select],
+                        MIN(WRITE_BUFFER_SIZE/cur_cmd.block_size, cur_cmd.count)));
 #else
                 int result = USBSTOR_WRITE_SECTORS_FILTER();
 
@@ -879,6 +905,8 @@ static void send_and_read_next(void)
         /* already read the next bit, so we can send it out immediately when the
          * current transfer completes.  */
 #ifdef USB_USE_RAMDISK
+        RAMTEST_HOOK(usb_ramtest_reading(cur_cmd.sector,
+                MIN(READ_BUFFER_SIZE/cur_cmd.block_size, cur_cmd.count)));
         memcpy(cur_cmd.data[cur_cmd.data_select],
                 ramdisk_buffer + cur_cmd.sector*cur_cmd.block_size,
                 MIN(READ_BUFFER_SIZE/cur_cmd.block_size, cur_cmd.count)*cur_cmd.block_size);
@@ -906,6 +934,7 @@ static void handle_scsi_ready(struct command_block_wrapper* cbw)
 
     if(letoh32(cbw->signature) != CBW_SIGNATURE) {
         logf("ums: bad cbw signature (%x)", cbw->signature);
+        RAMTEST_HOOK(usb_ramtest_bad_cbw());
         usb_drv_stall(EP_IN, true,true);
         usb_drv_stall(EP_OUT, true,false);
         return;
@@ -1312,6 +1341,8 @@ static void handle_scsi_ready(struct command_block_wrapper* cbw)
             else {
                 logf("scsi read %llu %d", cur_cmd.sector, cur_cmd.count);
 #ifdef USB_USE_RAMDISK
+                RAMTEST_HOOK(usb_ramtest_reading(cur_cmd.sector,
+                        MIN(READ_BUFFER_SIZE/cur_cmd.block_size,cur_cmd.count)));
                 memcpy(cur_cmd.data[cur_cmd.data_select],
                         ramdisk_buffer + cur_cmd.sector*cur_cmd.block_size,
                         MIN(READ_BUFFER_SIZE/cur_cmd.block_size,cur_cmd.count)*cur_cmd.block_size);
@@ -1350,6 +1381,8 @@ static void handle_scsi_ready(struct command_block_wrapper* cbw)
             else {
                 logf("scsi read %llu %d", cur_cmd.sector, cur_cmd.count);
 #ifdef USB_USE_RAMDISK
+                RAMTEST_HOOK(usb_ramtest_reading(cur_cmd.sector,
+                        MIN(READ_BUFFER_SIZE/cur_cmd.block_size,cur_cmd.count)));
                 memcpy(cur_cmd.data[cur_cmd.data_select],
                         ramdisk_buffer + cur_cmd.sector*cur_cmd.block_size,
                         MIN(READ_BUFFER_SIZE/cur_cmd.block_size,cur_cmd.count)*cur_cmd.block_size);
