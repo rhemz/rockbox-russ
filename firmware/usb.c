@@ -539,6 +539,27 @@ static void NORETURN_ATTR usb_thread(void)
             break;
             /* USB_EXTRACTED: */
 
+#ifdef HAVE_USB_POWER
+        case USB_POWER_ONLY_NOW:
+            /* As if the cable came out and went in again with charge only
+             * chosen: the host loses the drive, the card comes back */
+            if(usb_state <= USB_EXTRACTED || usb_power_only)
+                break;
+
+            usb_stack_enable(false);
+            usb_set_host_present(false);
+            usb_power_only = true;
+            sleep(HZ/2); /* long enough for the host to see it go */
+            usb_state = USB_POWERED;
+            usb_stack_enable(true);
+#ifndef USB_DETECT_BY_REQUEST
+            usb_state = USB_INSERTED;
+            usb_set_host_present(true);
+#endif
+            break;
+            /* USB_POWER_ONLY_NOW */
+#endif
+
         /*** Miscellaneous USB thread duties ***/
 
         /* HOTSWAP */
@@ -962,6 +983,12 @@ void usb_set_audio(int value)
 bool usb_powered_only(void)
 {
     return usb_power_only;
+}
+
+/* Safe from interrupt context (a key in the button tick) */
+void usb_power_only_now(void)
+{
+    queue_post(&usb_queue, USB_POWER_ONLY_NOW, 0);
 }
 #endif /* HAVE_USB_POWER */
 

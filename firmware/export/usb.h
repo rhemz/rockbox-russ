@@ -127,6 +127,9 @@ enum
     USB_REQUEST_RECOVERY,    /* Event - the host asked for recovery mode */
 #endif
     USB_QUIT,                /* Event */
+#ifdef HAVE_USB_POWER
+    USB_POWER_ONLY_NOW,      /* Event */
+#endif
 #if defined(HAVE_USB_CHARGING_ENABLE) && defined(HAVE_USBSTACK)
     USB_CHARGER_UPDATE,      /* Event */
 #endif
@@ -232,6 +235,9 @@ void usb_charging_maxcurrent_change(int maxcurrent);
 int usb_charging_maxcurrent(void);
 #endif /* HAVE_USB_CHARGING_ENABLE */
 void usb_set_mode(int mode);
+/* charge only until the cable comes out: the host loses the drive as for
+ * an unplug and the card comes back (a target key on the USB screen) */
+void usb_power_only_now(void);
 #endif /* HAVE_USB_POWER */
 #ifdef HAVE_USBSTACK
 /* USB driver call this function to notify that a transfer has completed */
