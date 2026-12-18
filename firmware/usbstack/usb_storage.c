@@ -332,6 +332,35 @@ static void send_and_read_next(void);
 static bool ejected[NUM_DRIVES];
 static bool locked[NUM_DRIVES];
 
+#if defined(USB_LEAVE_ON_EJECT) && defined(HAVE_USB_POWER)
+#include "usb.h"
+/* The host ejected every LUN (an explicit LoEj, as Windows' Eject sends;
+ * not a mere allow-removal, which Windows also sends when idle): once the
+ * CSW is out, leave for charge only until unplugged, as the target's own
+ * key for it does. The USB screen closes and the card comes back; staying
+ * connected without the drive would only stall the host's next command. */
+static bool leave_after_csw = false;
+
+static void eject_check_all(void)
+{
+    for(int i = 0; i < storage_num_drives(); i++)
+        if(!ejected[i])
+            return;
+    leave_after_csw = true;
+}
+
+static void eject_leave_if_pending(void)
+{
+    if(leave_after_csw) {
+        leave_after_csw = false;
+        usb_power_only_now();
+    }
+}
+#else
+static inline void eject_check_all(void) {}
+static inline void eject_leave_if_pending(void) {}
+#endif
+
 static bool set_transfer_range(uint64_t usb_lba, uint32_t usb_count,
                                unsigned int multiplier, sector_t hw_sector_cnt)
 {
@@ -665,6 +694,7 @@ static void usb_storage_transfer_complete(int ep,int dir,int status,int length)
             if(dir==USB_DIR_IN) {
                 /* This was the CSW */
                 state = WAITING_FOR_COMMAND;
+                eject_leave_if_pending();
             }
             else {
                 /* This was the command */
@@ -683,6 +713,7 @@ static void usb_storage_transfer_complete(int ep,int dir,int status,int length)
             if(dir==USB_DIR_OUT) {
                 logf("OUT received in WAITING_FOR_CSW_COMPLETION");
             }
+            eject_leave_if_pending();
             handle_scsi(cbw);
             break;
         case SENDING_RESULT:
@@ -1127,6 +1158,7 @@ static void handle_scsi_ready(struct command_block_wrapper* cbw)
                     {
                         logf("scsi eject");
                         ejected[lun]=true;
+                        eject_check_all();
                     }
                 }
             }
