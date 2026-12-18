@@ -68,9 +68,7 @@ doom
 #endif
 
 #if MEMORYSIZE > 2 /* we need a lot of RAM for instruments */
-#ifndef TS17_LARK /* no YP3_PAD keymap */
 midi
-#endif
 mikmod
 #endif
 

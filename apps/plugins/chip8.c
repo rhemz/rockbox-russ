@@ -1323,6 +1323,18 @@ CONFIG_KEYPAD == MROBE500_PAD
 
 #elif CONFIG_KEYPAD == YP3_PAD
 #define CHIP8_OFF  (BUTTON_SELECT | BUTTON_REPEAT)
+#ifdef TS17_LARK /* one ring key at a time: the CHIP-8 keypad's 2/4/6/8 and 5
+                    (most games' directions and fire) on the ring, 1 and 3 on
+                    Vol+/Vol-; on/off quits */
+#define CHIP8_KEY1 BUTTON_VOL_UP
+#define CHIP8_KEY2 BUTTON_UP
+#define CHIP8_KEY3 BUTTON_VOL_DOWN
+#define CHIP8_KEY4 BUTTON_LEFT
+#define CHIP8_KEY5 BUTTON_SELECT
+#define CHIP8_KEY6 BUTTON_RIGHT
+#define CHIP8_KEY8 BUTTON_DOWN
+#define CHIP8_RC_OFF (BUTTON_POWER | BUTTON_REL)
+#else
 #define CHIP8_KEY1 BUTTON_UP
 #define CHIP8_KEY2 BUTTON_RIGHT
 #define CHIP8_KEY3 BUTTON_DOWN
@@ -1333,6 +1345,7 @@ CONFIG_KEYPAD == MROBE500_PAD
 #define CHIP8_KEY8 (BUTTON_DOWN | BUTTON_LEFT)
 #define CHIP8_KEY9 (BUTTON_LEFT | BUTTON_UP)
 #define CHIP8_KEYA (BUTTON_UP | BUTTON_SELECT)
+#endif
 
 #elif (CONFIG_KEYPAD == PSP_PAD)
 #define CHIP8_OFF  (BUTTON_BACK|BUTTON_REPEAT)

@@ -353,6 +353,16 @@
 #define MIDI_VOL_DOWN   BUTTON_DOWN
 #define MIDI_PLAYPAUSE  BUTTON_USER
 
+#elif CONFIG_KEYPAD == YP3_PAD && defined(TS17_LARK)
+/* TS17: on/off or Back stop, previous/next skip, play/pause, Vol+/Vol- */
+#define MIDI_QUIT       (BUTTON_POWER|BUTTON_REL)
+#define MIDI_RC_QUIT    BUTTON_DOWN
+#define MIDI_FFWD       BUTTON_RIGHT
+#define MIDI_REWIND     BUTTON_LEFT
+#define MIDI_VOL_UP     BUTTON_VOL_UP
+#define MIDI_VOL_DOWN   BUTTON_VOL_DOWN
+#define MIDI_PLAYPAUSE  BUTTON_SELECT
+
 #else
 #error No keymap defined!
 #endif
