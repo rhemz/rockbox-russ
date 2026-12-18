@@ -57,6 +57,12 @@ the private backup repo `rea\rockbox-ts17` (the independent port at k8:
 - Each pull request on this fork (rhemz/rockbox-russ) carries its
   summary, test notes and upstream verdict; work goes on a branch, never
   on `master` (see "This repo" above).
+- **CI only with `run-ci`.** GitHub Actions minutes are limited: the
+  workflows build only a pull request that has the `run-ci` label (or a
+  manual run), never a push. Whenever you open a pull request on this
+  fork, ask the owner whether to add `run-ci`; the default is no. Add it
+  only on a yes (`gh pr edit <n> --add-label run-ci`; adding it starts the
+  build). Don't start manual runs unasked (owner, 2026-12-18).
 
 ## Owner's preferences in this build
 

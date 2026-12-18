@@ -177,3 +177,7 @@ Every change in this fork gets this assessment (CLAUDE.md).
   Kokoro voice choice (Nicole, Isabella) is a preference.
 - The FM preset error message with the file name and errno: a diagnostic
   until the cause is found.
+- CI only on pull requests labeled `run-ci`: the fork's Actions budget.
+  The fork's `release` workflow also fetches the theme and model assets
+  from upstream's release rather than `github.repository`'s, which only a
+  fork needs (upstream's own CI finds them).

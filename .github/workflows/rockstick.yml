@@ -1,17 +1,22 @@
 # RockStick: build the x86-64 UEFI port (target uefix64) with the host gcc
 # and keep rockbox.efi and the card tree as a workflow artifact. Nothing is
 # published as a release; the release workflow does that for the players.
+#
+# This fork has few Actions minutes: nothing builds on a push, and a pull
+# request builds only while it has the run-ci label (adding the label
+# starts the build). Upstream builds every push and pull request.
 
 name: rockstick
 
 on:
-  push:
-    paths-ignore: ['.github/ISSUE_TEMPLATE/**']
   pull_request:
+    types: [opened, synchronize, reopened, labeled]
   workflow_dispatch:
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  # adding a label other than run-ci gets a group of its own, so it doesn't
+  # cancel a build in progress
+  group: ${{ github.workflow }}-${{ github.ref }}${{ github.event.action == 'labeled' && github.event.label.name != 'run-ci' && format('-{0}', github.run_id) || '' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
@@ -19,6 +24,12 @@ permissions:
 
 jobs:
   build:
+    # a manual run, or a pull request with run-ci (and, when a label was
+    # just added, only if that label is run-ci)
+    if: >-
+      github.event_name != 'pull_request' ||
+      (contains(github.event.pull_request.labels.*.name, 'run-ci') &&
+      (github.event.action != 'labeled' || github.event.label.name == 'run-ci'))
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7

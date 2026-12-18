@@ -202,11 +202,19 @@ are in [CLAUDE.md](CLAUDE.md) under "Build" and "Flash", and the tools in
 5. Flash it at NOR 0x15000 from download mode with `flashsync.sh` or
    `flashmigrate.sh`.
 
+GitHub Actions (`release` builds the YP3 and TS17 packages, `rockstick`
+the UEFI port) runs only for a pull request with the `run-ci` label, or a
+manual run: Actions minutes are limited. Nothing builds on a push.
+Upstream builds every push and pull request, and publishes a release from
+each push to master. Here a release comes only from a manual run on
+master.
+
 ## Upstream
 
 - Upstream is synced with `git merge upstream/master`.
 - The fork's changes stay behind defines where practical, so merges stay
-  easy.
+  easy. On a merge, keep the fork's CI triggers (the `run-ci` label) in
+  `.github/workflows/`.
 - Contributions back follow upstream's clean-room rule (`AGENTS.md`): bug
   reports and hardware facts go as issues; code goes as a PR only when a
   fresh session that never read stock firmware writes it.
