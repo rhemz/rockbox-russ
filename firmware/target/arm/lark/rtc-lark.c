@@ -36,6 +36,14 @@
 
 #define START_SETTLE_US 500
 
+/* The year a stopped clock starts from, on January 1st (a target may pick
+ * a later one, so an unset clock reads as recent) */
+#ifndef LARK_RTC_START_YEAR
+#define LARK_RTC_START_YEAR 2000
+#endif
+
+static void write_time(const struct tm *tm, unsigned int ms);
+
 /* The counter's rate in counts per RATE_ONE seconds. Its RC oscillator is
  * a few percent off 8 Hz and moves with temperature, so each run of at
  * least CAL_MIN_TICKS measures it again. */
@@ -166,6 +174,13 @@ void rtc_init(void)
     LARK_RTC_CLK = LARK_RTC_CLK_CFG;
     LARK_RTC_CTL |= LARK_RTC_CTL_INIT;
     LARK_RTC_CTL |= LARK_RTC_CTL_RUN;
+#if LARK_RTC_START_YEAR != 2000
+    /* rtc_load_state() still carries a kept time over this */
+    static const struct tm start = {
+        .tm_year = LARK_RTC_START_YEAR - 1900, .tm_mon = 0, .tm_mday = 1,
+    };
+    write_time(&start, 0);
+#endif
 }
 
 /* The fields don't latch: read again if a second passed in between */
