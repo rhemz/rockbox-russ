@@ -43,9 +43,13 @@
 #define HAVE_JPEG
 
 /* Audio: stock's speaker-amplifier pin, GPIO54, does not affect the
- * headphone output and is left alone. No headphone detect: GPIO63, the only
- * candidate input (from stock firmware), stays high with the jack empty or
- * full. The DAC's output stage, connected (audiohw-lark.c): */
+ * headphone output and is left alone. Headphone detect: GPIO63 as an input
+ * with pad bits 11:8 clear (no pull) reads 0 with headphones in and 1 with
+ * the jack empty (measured 2026-12-15 on a TS17, pause on unplug tested by
+ * its owner); with the pad bits the boot leaves it stays high either way.
+ * button-ts17.c sets it up. The DAC's output stage, connected
+ * (audiohw-lark.c): */
+#define HAVE_HEADPHONE_DETECTION
 #define LARK_DAC_A0_CONNECTED 0x00e78fdfu
 #define LARK_DAC_A1_CONNECTED 0x00030000u
 /* Recording and the radio's audio: the ADC at 44.1 kHz (capture-lark.c),
@@ -79,9 +83,23 @@
 
 #define USB_PRODUCT_ID 0x0002   /* pid.codes test ID */
 
+/* This build's defaults (the owner's choices, 2026-12-17) */
+/* Voice menus off (a voice file still loads, so they can be switched on) */
+#define DEFAULT_TALK_MENU           false
+/* Plain black, no backdrop image */
+#define DEFAULT_BACKDROP            "-"
+/* With the screen off a key only lights it, unless music is playing */
+#define DEFAULT_BL_FILTER_FFKP      BL_FILTER_FFKP_NOT_PLAYING
+/* DAC volume at first start, centibels (lark_codec.h) */
+#define LARK_VOLUME_DEFAULT         (-400)
+/* Keyclick loudness for Weak, Moderate, Strong, in percent of Rockbox's:
+ * chosen by ear at the -40 dB default (apps/misc.c) */
+#define KEYCLICK_LEVEL_PCT          { 120, 140, 175 }
+
 /* This player's pads, beside the family's (config/tengsen.h has the rules) */
 #define TS17_PADS(X) \
-    X(PIN_KEY,         27, KEYS)        /* low: Vol+ held (the one GPIO key): L-F-0031, measured */
+    X(PIN_KEY,         27, KEYS)        /* low: Vol+ held (the one GPIO key): L-F-0031, measured */ \
+    X(PIN_HP_DETECT,   63, KEYS)        /* low: headphones in, without the pad's pull: measured */
 #define LARK_BOARD_PADS(X) TENGSEN_PADS(X) TS17_PADS(X)
 
 /* The Lark chip code's switches, from this player's build switches */
