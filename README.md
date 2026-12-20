@@ -37,16 +37,16 @@ Legend:
 | Media keys on a dark screen | 🧪 k10 | previous, play/pause and next control playback anywhere but Now Playing |
 | First key in the dark only lights the screen, unless music plays | ✅ k6-k9 | setting "When Not Playing" |
 | Keyclick in menus only, quieter | 🧪 k10 | none on Now Playing or the radio |
-| Headphone unplug pauses | ✅ k3-k9 | GPIO63 |
+| Headphone unplug pauses | ✅ k3-k9 | GPIO63; upstream version tested 2026-12-19 and sent: jaydens-tasty-slop/rockbox#40 |
 | Power on/off, power-on press guard | ✅ k9 | |
-| Quiet boot with headphones in | 🧪 k10 | anti-pop power-up; k9 made noise |
+| Quiet boot with headphones in | 🧪 k10 | anti-pop power-up; k9 made noise; upstream version quiet on hardware 2026-12-19 and sent: jaydens-tasty-slop/rockbox#45 |
 | Clock: set, kept over power-off | ✅ k9 | unset clock now starts 2027-01-01 (🧪 k10) |
 | USB mass storage | ✅ k9 | reads 8-10 MB/s from the player |
 | USB writes to the player | ⚠️ k9 | 3.3-3.5 MB/s, against 5-5.5 on k8; deferred (card write path) |
 | USB screen: play/pause 3 s = charge only, on/off 3 s = download mode | ✅ k5-k9 | |
 | Windows Eject leaves the USB screen | 🧪 k10 | for charge only until unplugged |
 | Charge-only USB mode | ✅ k9 | |
-| Database | ✅ k10 | builds in the foreground, no reboot, skips `/.rockbox`; low-memory mode drops Export/Import, the Auto-Resume menu and PictureFlow's database integration (sent upstream: jaydens-tasty-slop/rockbox#35, ready for review) |
+| Database | ✅ k10 | builds in the foreground, no reboot, skips `/.rockbox`; low-memory mode drops Export/Import, the Auto-Resume menu and PictureFlow's database integration (sent upstream as jaydens-tasty-slop/rockbox#35, declined: upstream keeps the full database on the TS17) |
 | FM radio, RDS | ✅ k9 | upstream's |
 | FM auto-scan keeps the screen lit | 🧪 k10 | |
 | FM presets save | ⚠️ k9 | the save fails; k10 shows the error code |
@@ -218,6 +218,8 @@ master.
 - Contributions back follow upstream's clean-room rule (`AGENTS.md`): bug
   reports and hardware facts go as issues; code goes as a PR only when a
   fresh session that never read stock firmware writes it.
+- Upstream takes only player-specific changes, and the owner writes every
+  PR description and issue (upstream's rule since 2026-12-18, no LLM text).
 - What is worth sending, and how:
   [docs/ts17/upstream-suggestions.md](docs/ts17/upstream-suggestions.md).
 - Nothing goes upstream without the owner's go.
