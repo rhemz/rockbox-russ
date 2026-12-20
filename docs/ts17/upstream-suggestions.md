@@ -18,19 +18,27 @@ ready for review: #45 and #40.
 "Tested" below means tested on the owner's TS17; "k10" means built into
 k10 and still to be tested there.
 
-How each section would go upstream:
-- **Bug reports**: as an issue.
-- **Hardware facts**: as an issue for upstream's analyst and fact gate,
-  or, when the owner chooses, as a PR through our own fact gate
-  (`upstream-prs.md`, "Facts from the stock firmware").
-- **Generic fixes** and **features**: as a PR whose code a fresh session
-  writes from the description (the clean room, below), or as an issue
-  first when upstream might not want it. Since 2026-12-18, only when they
-  are specific to upstream's players: generic core changes are out of
-  scope there.
-- **Not for upstream**: the owner's preferences.
+**Not everything here goes upstream** (owner, 2026-12-19). Most of this
+fork's work is the owner's own features and preferences, and it stays in
+the fork. Only a **genuine hardware finding on a player upstream
+supports** is a candidate: a pin, register, timing or driver bug on the
+TS17, the kind upstream's scope takes. After an issue is worked through,
+Claude checks whether it is one. If so, Claude adds it as a candidate
+under "Hardware facts" or "Bug reports" below and says so; the owner
+decides whether it goes, and writes the PR description or issue.
+Anything else is not listed (CLAUDE.md).
 
-Every change in this fork gets this assessment (CLAUDE.md).
+How a candidate goes upstream:
+- **Hardware facts** from stock firmware: as an issue for upstream's
+  analyst and fact gate, or, when the owner chooses, as a PR through our
+  own fact gate (`upstream-prs.md`, "Facts from the stock firmware").
+- **A bug on the player** found in Rockbox's code: as an issue, or as a
+  PR whose code a fresh session writes from the facts (the clean room,
+  below).
+
+The "Generic fixes" and "Features" sections below predate this rule and
+are kept as a record. Their items stay in the fork unless the owner picks
+one.
 
 ## How upstream takes contributions (its AGENTS.md)
 
@@ -156,7 +164,7 @@ Every change in this fork gets this assessment (CLAUDE.md).
    on/off works. The players page says "with Rockbox, Back works too".
    Worth checking on upstream's units before the stub ships to more people.
 
-## Generic fixes (describe the bug; a fresh session writes the code)
+## Generic fixes (a record; out of upstream's scope since 2026-12-18)
 
 6. **`%n` in vuprintf for targets under 8 MiB.** debug_menu's thread list
    uses `%n`, which the default format set leaves out. So View OS stacks
@@ -211,7 +219,7 @@ Every change in this fork gets this assessment (CLAUDE.md).
     and files on the card with CR in their names. Status: fixed in
     `tools/yp3/rocks.sh`, tested by staging k9 and k10.
 
-## Features (upstream may or may not want them)
+## Features (a record; the fork's own, not candidates unless the owner picks one)
 
 12. **USB-screen holds.** Holding on/off 3 s reboots to download mode;
     holding play/pause 3 s switches to charge only until unplug, through a

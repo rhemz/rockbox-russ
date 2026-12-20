@@ -218,6 +218,9 @@ master.
 - Contributions back follow upstream's clean-room rule (`AGENTS.md`): bug
   reports and hardware facts go as issues; code goes as a PR only when a
   fresh session that never read stock firmware writes it.
+- Most of this fork's work stays here: the owner's features and
+  preferences aren't for upstream. Only a genuine hardware finding on a
+  player upstream supports is a candidate, and the owner decides.
 - Upstream takes only player-specific changes, and the owner writes every
   PR description and issue (upstream's rule since 2026-12-18, no LLM text).
 - What is worth sending, and how:

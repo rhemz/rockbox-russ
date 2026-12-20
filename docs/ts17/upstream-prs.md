@@ -1,7 +1,9 @@
 # Sending a change upstream (jaydens-tasty-slop/rockbox)
 
 This is how this fork turns an item from `upstream-suggestions.md` into a
-pull request upstream. Only with the owner's go for each PR.
+pull request upstream. Only with the owner's go for each PR. Most of the
+fork's work never comes here: only a genuine hardware finding on a player
+upstream supports is a candidate (`upstream-suggestions.md`, top).
 
 ## What upstream takes, and who writes what (2026-12-18)
 
@@ -28,6 +30,12 @@ History:
   by people.
 - jaydens-tasty-slop/rockbox#36, the FM scan backlight, was closed as
   generic core.
+- jaydens-tasty-slop/rockbox#37, #38 and #39 (generic core) were closed by
+  the owner.
+- jaydens-tasty-slop/rockbox#40 (headphone detect) and #45 (quiet DAC
+  power-up), both TS17 hardware findings, went ready for review on
+  2026-12-19 with the owner's own descriptions, after the owner's
+  hardware test. They are the models for later PRs.
 
 ## Rules that come from upstream's AGENTS.md
 
