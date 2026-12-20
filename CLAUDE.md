@@ -5,7 +5,7 @@ This is the owner's fork of jaydens-tasty-slop/rockbox (remote `upstream`;
 owner likes it", for the TS17 for now: upstream's TS17 port plus the
 features and preferences from the owner's own independent port (k1-k8),
 merged on 2026-12-18. Read `docs/ts17/integration.md` (what came from
-where), `docs/ts17/test-plan-k9.md` (current build) and
+where), `docs/ts17/test-plan-k10.md` (current build) and
 `docs/ts17/upstream-suggestions.md`. Upstream's `AGENTS.md` describes its
 own process; see "Upstream" below for how it applies here.
 
@@ -48,15 +48,22 @@ the private backup repo `rea\rockbox-ts17` (the independent port at k8:
   2. Update the modes and keys flow diagram (mermaid, in `README.md`)
      when starting, stopping, USB, charging, recovery, screen or key
      behaviour changed.
-  3. Assess whether the change should go upstream, and how: an issue (a
-     bug report, or hardware facts for upstream's fact gate), a PR (code
-     written by a fresh session that never read stock firmware; see
-     "Upstream" below), or not at all (a preference). Record the verdict
-     in `docs/ts17/upstream-suggestions.md` and say it in the summary.
-     Nothing is sent upstream without the owner's go.
+  3. Most of this fork's work is not for upstream (owner, 2026-12-19):
+     the owner's features and preferences stay here. After working
+     through an issue with the owner, consider one question: is it a
+     **genuine hardware finding on a player upstream supports**? For
+     example, a pin, register, timing or driver bug on the TS17, the kind
+     upstream takes (its players and their bugs; generic Rockbox changes
+     are out of its scope). If so:
+     - say so in the summary, as a possible upstream item;
+     - add it to `docs/ts17/upstream-suggestions.md` as a candidate.
+
+     The owner decides whether it goes. If not, don't list it and don't
+     suggest it. Nothing is sent upstream without the owner's go.
 - Each pull request on this fork (rhemz/rockbox-russ) carries its
-  summary, test notes and upstream verdict; work goes on a branch, never
-  on `master` (see "This repo" above).
+  summary and test notes, plus a line naming it an upstream candidate
+  when it is one. Work goes on a branch, never on `master` (see "This
+  repo" above).
 - **CI only with `run-ci`.** GitHub Actions minutes are limited: the
   workflows build only a pull request that has the `run-ci` label (or a
   manual run), never a push. Whenever you open a pull request on this
@@ -157,6 +164,7 @@ Record sectors written, the image's sha256 and the card counts in
   saw stock firmware (docs/ts17/upstream-suggestions.md).
 - Sending a PR upstream (only with the owner's go): follow
   `docs/ts17/upstream-prs.md`. That covers the implementer brief, a branch
-  from `upstream/master` in its own worktree, the draft until a hardware
-  test, and the description template. The first one, "ts17: build the
-  database without a reboot", is the model.
+  from `upstream/master` in its own worktree, and the draft until a
+  hardware test. The owner writes every PR description and issue there:
+  hand them a plain facts list, never prose, and post only their own
+  text. jaydens-tasty-slop/rockbox#40 and #45 (2026-12-19) are the models.
