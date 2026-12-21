@@ -60,18 +60,20 @@ step 1, then Claude flashes `rea\build\russ-ts17-k11\rockbox-ts17-russ-k11.bin`
 ## 1. Settings these tests assume
 
 Your card kept the settings the upstream test image (u1) left on
-2026-12-19, so some differ from this fork's defaults. Check these first;
-change any you want different (Claude reads `config.cfg` after the move and
-lists the ones that differ under Results).
+2026-12-19, so some could differ from this fork's defaults. Claude read
+`config.cfg` after the move (2026-12-21, 18:50): all four below are
+already as the tests assume, so there is nothing to change here. The other
+settings on the card are listed under Results.
 
-- [ ] Settings > General Settings > Display > LCD Settings > **First
+- [x] Settings > General Settings > Display > LCD Settings > **First
       Buttonpress Enables Backlight Only**: When Not Playing (the fork's
       default; section 4.2 assumes it).
-- [ ] Settings > General Settings > System > Keyclick > **Keyclick**: on
-      at a level you like (section 4.3 needs it on).
-- [ ] Settings > General Settings > Voice > **Voice Menus**: Off, unless
+- [x] Settings > General Settings > System > Keyclick > **Keyclick**: on
+      at a level you like (section 4.3 needs it on). On the card: Weak
+      (95 %).
+- [x] Settings > General Settings > Voice > **Voice Menus**: Off, unless
       you want it (section 4.6 switches it on for a moment).
-- [ ] Settings > General Settings > **Language**: English (US).
+- [x] Settings > General Settings > **Language**: English (US).
 
 ## 2. Upstream's changes
 
@@ -279,5 +281,38 @@ since k10; k12 is the first build these get recorded on.
   beyond upstream's).
 
 ## Results
+
+### Flash and card move (2026-12-21, 18:49-18:50)
+
+- The first wait (started 15:19) gave up after 2 h without seeing download
+  mode; nothing was written then. The second found download mode at
+  18:49:13.
+- Before writing: chip 0x2351; cell 4200 mV, charger off.
+- `rockbox-ts17-russ-k12.bin`, 845,888 bytes at NOR 0x15000 (XIP
+  0x10001000): **206 of 207 sectors written and read back**, sha256
+  `ecf2d971b8e4e14e52feed1429a2b19784bc7c3dc85b775944073871967bde62`.
+- Watchdog reset; k12 booted at 18:49:29 and the card (E:) mounted at
+  18:49:33.
+- Old folder kept whole as `E:\.rockbox-before-20261221-184936`.
+- Card: **1256 files copied; verify 1256 match, 0 differ, 0 only on the
+  card.** Kept from k11: `config.cfg`, `.resume.cfg`, `.playlist_control`,
+  `rtc.dat` and the database files (`database_0`-`8`, `_12`, `_idx.tcd`).
+
+### Settings on the card after the move
+
+`config.cfg` lists only these; everything else is at k12's default, which
+includes First Buttonpress When Not Playing, Voice Menus off and no
+backdrop.
+
+| Setting | On the card | k12's default |
+|---|---|---|
+| Volume | -16 dB | -40 dB at first start |
+| Bluetooth output volume | -40 dB | (used only with Bluetooth) |
+| Brightness | 7 | 6 |
+| Pause on headphone unplug | Pause and Resume | Off |
+| Keyclick | Weak (95 %) | Off |
+| Language | English (US) | the built-in English (UK) |
+
+### Checks
 
 (to fill in)
