@@ -176,3 +176,59 @@ k11 `9b086c0b...` (with the timer fix), flashed with `flashwatch.sh`
   it) replaced k11 before the screen was read, and the counters went with
   it. On 2026-12-21 the owner found no stats item: the player was no
   longer on k11. To do again: flash k11, then steps 3 and 4.
+
+### Part 2 again (2026-12-21)
+
+- k11 flashed again with `flashsync.sh`: 205 of 207 sectors written and
+  read back, sha256 `9b086c0b...`. The card still held u1's `.rockbox`:
+  k10 had not gone back after the upstream test, and k10's folder is
+  still there as `.rockbox-before-20261219-195337`. The sync copied 609
+  of 1,256 files, then all 1,256 matched; 23 files only on the card
+  (settings, database, u1's welcome plugin and two fonts). The owner keeps
+  the settings as u1 left them. **k11 is the owner's build from now on.**
+- Counters cleared, then the same file test: **write 4.3 MB/s, read 9.4
+  MB/s, 0 sectors wrong**
+  ([k11-file256-2026-12-21.txt](results/usb-ramtest-2026-12-18/k11-file256-2026-12-21.txt)).
+  The card received 512 MiB, not 256: the tool sets the file's length
+  first, and Windows writes that as zeros before the timed writes. Both
+  halves are large sequential writes, so the counters still fit the test.
+- The stats screen after it (the busy and card-read lines weren't sent):
+
+  | Line | Value |
+  |---|---|
+  | USB OUT data | 32,979 transfers, 524,379 KiB |
+  | inside a transfer | 11.7 MB/s; avg 1,376 us, max 1,536 us |
+  | gap between transfers | avg 2,410 us (32,793 gaps) |
+  | packets waiting at the start | 24,600; by DMA 0 |
+  | failed, DMA stopped | 0, 0 |
+  | Card writes | 32,838 calls, 1,048,803 blocks, 6.8 MB/s |
+  | per call | avg 2,370 us, max 30,407 us |
+  | data alone | 8.7 MB/s |
+  | stop | avg 504 us |
+
+What it shows:
+
+- Each piece is 16 KiB, and Windows sends 64 KiB per command: 3 of every
+  4 pieces (74.6 %) found packets already waiting, which is what the
+  2nd-4th pieces of a command do.
+- A piece costs 3.79 ms in all (4.3 MB/s). The card write is 2.37 ms of
+  it: 1.88 ms of data, 0.50 ms for the stop command and the card's busy
+  after it. USB receives a piece in 1.38 ms, and inside a command that
+  already happens while the card writes the piece before.
+- The 512 MiB took about 125 s: the card was writing for 78 s (62 %);
+  11 s went on the first piece of each command, which nothing overlaps;
+  about 35 s (1.07 ms per piece) is neither card nor USB data. That is
+  the handover between the interrupt and the USB thread, or each
+  command's turnaround (status out, next command in). These counters
+  can't tell the two apart.
+- OUT DMA could only shorten the USB receive, which mostly runs alongside
+  the card already: no gain. It stays off.
+- The card side is slower than the k-port's own driver: k8's wrote the
+  card alone at 11.8 MB/s (about 1.39 ms per 16 KiB, measured
+  2026-12-16), upstream's (used since k9) takes 2.37 ms. k8's spun while
+  it waited and ran the card at 32 MHz; upstream's yields to other
+  threads while it waits and runs at 38.4 MHz. Which difference matters
+  isn't measured. The gap is about what writes lost between k8 (5-5.5
+  MB/s) and now.
+- Verdict: the gains are on the card side and in the ~1 ms between
+  pieces, not in USB DMA.
