@@ -1,0 +1,2 @@
+usbramtest: no drive labelled TS17RAMTEST (is the RAM test image on the player, on its USB screen?)
+exit 2 (17:29:56)

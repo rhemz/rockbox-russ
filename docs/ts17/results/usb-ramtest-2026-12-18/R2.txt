@@ -1,0 +1,45 @@
+drive E:, mode 0x040 (card-load), seed 0x4cfe6fc4
+pass 1: write 5.7 MB/s, read 8.7 MB/s, 0 wrong on read-back
+pass 2: write 5.8 MB/s, read 9.1 MB/s, 0 wrong on read-back
+pass 3: write 5.6 MB/s, read 8.7 MB/s, 0 wrong on read-back
+pass 4: write 5.5 MB/s, read 9.2 MB/s, 0 wrong on read-back
+pass 5: write 5.7 MB/s, read 8.4 MB/s, 0 wrong on read-back
+pass 6: write 5.7 MB/s, read 8.9 MB/s, 0 wrong on read-back
+pass 7: write 5.6 MB/s, read 9.2 MB/s, 0 wrong on read-back
+pass 8: write 5.7 MB/s, read 8.9 MB/s, 0 wrong on read-back
+pass 9: write 5.4 MB/s, read 10.3 MB/s, 0 wrong on read-back
+pass 10: write 5.7 MB/s, read 8.4 MB/s, 0 wrong on read-back
+pass 11: write 5.7 MB/s, read 9.2 MB/s, 0 wrong on read-back
+pass 12: write 5.6 MB/s, read 8.2 MB/s, 0 wrong on read-back
+pass 13: write 5.6 MB/s, read 8.7 MB/s, 0 wrong on read-back
+pass 14: write 5.7 MB/s, read 9.0 MB/s, 0 wrong on read-back
+pass 15: write 5.7 MB/s, read 8.5 MB/s, 0 wrong on read-back
+pass 16: write 5.6 MB/s, read 9.4 MB/s, 0 wrong on read-back
+pass 17: write 5.6 MB/s, read 8.8 MB/s, 0 wrong on read-back
+pass 18: write 5.6 MB/s, read 9.3 MB/s, 0 wrong on read-back
+pass 19: write 5.6 MB/s, read 9.5 MB/s, 0 wrong on read-back
+pass 20: write 5.5 MB/s, read 9.1 MB/s, 0 wrong on read-back
+
+TS17 USB RAM test
+mode 0x040 (card-load)
+seed 0x4cfe6fc4 pass 20 control_writes 40 connections 1
+sectors_checked 38400 sectors_bad 0
+pieces_dma 0 bad 0; pieces_cpu 1569 bad 0; pieces_unknown 6 bad 0
+bad_cbws 0 card_load_reads 1982 card_load_errors 0 card_writes_dropped 0
+USB OUT data: 1498 xfers
+ 19126 KiB, 76.1 MB/s
+ avg 171 us, max 4294958947 us
+ gap avg 4148 us (1497)
+ waiting 1197, by DMA 0
+ failed 0, DMA stopped 0
+Card writes: 0 calls
+ 0 blocks, 0.0 MB/s
+ avg 0 us, max 0 us
+ data alone 0.0 MB/s
+ stop avg 0 us
+ busy avg 0 us
+Card reads: 1982 calls
+ 63424 blocks, 4.9 MB/s
+
+result: player checked 38400 sectors, 0 wrong as they came in; 0 wrong on read-back; 0 bad CBWs
+exit 0 (16:23:50)

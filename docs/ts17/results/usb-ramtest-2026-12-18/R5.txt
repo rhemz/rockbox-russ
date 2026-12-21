@@ -1,0 +1,148 @@
+drive E:, mode 0x001 (out-dma), seed 0x2efcd405
+  read-back: DATA.BIN sector 0: found 00000000 00000000 index 0 pass 0; first bad byte 0: 00000000, want 44525354
+  read-back: DATA.BIN sector 1: found 00000000 00000000 index 0 pass 0; first bad byte 0: 00000000, want 44525354
+  read-back: DATA.BIN sector 2: found 00000000 00000000 index 0 pass 0; first bad byte 0: 00000000, want 44525354
+  read-back: DATA.BIN sector 3: found 00000000 00000000 index 0 pass 0; first bad byte 0: 00000000, want 44525354
+  read-back: DATA.BIN sector 4: found 00000000 00000000 index 0 pass 0; first bad byte 0: 00000000, want 44525354
+  read-back: DATA.BIN sector 5: found 00000000 00000000 index 0 pass 0; first bad byte 0: 00000000, want 44525354
+  read-back: DATA.BIN sector 6: found 00000000 00000000 index 0 pass 0; first bad byte 0: 00000000, want 44525354
+  read-back: DATA.BIN sector 7: found 00000000 00000000 index 0 pass 0; first bad byte 0: 00000000, want 44525354
+  read-back: DATA.BIN sector 8: found 00000000 00000000 index 0 pass 0; first bad byte 0: 00000000, want 44525354
+  read-back: DATA.BIN sector 9: found 00000000 00000000 index 0 pass 0; first bad byte 0: 00000000, want 44525354
+pass 1: write 0.0 MB/s, read 13.1 MB/s, 1887 wrong on read-back
+  read-back: DATA.BIN sector 0: found 00000000 00000000 index 0 pass 0; first bad byte 0: 00000000, want 44525354
+  read-back: DATA.BIN sector 1: found 00000000 00000000 index 0 pass 0; first bad byte 0: 00000000, want 44525354
+  read-back: DATA.BIN sector 2: found 00000000 00000000 index 0 pass 0; first bad byte 0: 00000000, want 44525354
+  read-back: DATA.BIN sector 3: found 00000000 00000000 index 0 pass 0; first bad byte 0: 00000000, want 44525354
+  read-back: DATA.BIN sector 4: found 00000000 00000000 index 0 pass 0; first bad byte 0: 00000000, want 44525354
+  read-back: DATA.BIN sector 5: found 00000000 00000000 index 0 pass 0; first bad byte 0: 00000000, want 44525354
+  read-back: DATA.BIN sector 6: found 00000000 00000000 index 0 pass 0; first bad byte 0: 00000000, want 44525354
+  read-back: DATA.BIN sector 7: found 00000000 00000000 index 0 pass 0; first bad byte 0: 00000000, want 44525354
+  read-back: DATA.BIN sector 8: found 00000000 00000000 index 0 pass 0; first bad byte 0: 00000000, want 44525354
+  read-back: DATA.BIN sector 9: found 00000000 00000000 index 0 pass 0; first bad byte 0: 00000000, want 44525354
+pass 2: write 0.0 MB/s, read 13.8 MB/s, 1855 wrong on read-back
+  read-back: DATA.BIN sector 0: found 00000000 00000000 index 0 pass 0; first bad byte 0: 00000000, want 44525354
+  read-back: DATA.BIN sector 1: found 00000000 00000000 index 0 pass 0; first bad byte 0: 00000000, want 44525354
+  read-back: DATA.BIN sector 2: found 00000000 00000000 index 0 pass 0; first bad byte 0: 00000000, want 44525354
+  read-back: DATA.BIN sector 3: found 00000000 00000000 index 0 pass 0; first bad byte 0: 00000000, want 44525354
+  read-back: DATA.BIN sector 4: found 00000000 00000000 index 0 pass 0; first bad byte 0: 00000000, want 44525354
+  read-back: DATA.BIN sector 5: found 00000000 00000000 index 0 pass 0; first bad byte 0: 00000000, want 44525354
+  read-back: DATA.BIN sector 6: found 00000000 00000000 index 0 pass 0; first bad byte 0: 00000000, want 44525354
+  read-back: DATA.BIN sector 7: found 00000000 00000000 index 0 pass 0; first bad byte 0: 00000000, want 44525354
+  read-back: DATA.BIN sector 8: found 00000000 00000000 index 0 pass 0; first bad byte 0: 00000000, want 44525354
+  read-back: DATA.BIN sector 9: found 00000000 00000000 index 0 pass 0; first bad byte 0: 00000000, want 44525354
+pass 3: write 0.0 MB/s, read 13.3 MB/s, 1876 wrong on read-back
+  read-back: DATA.BIN sector 0: found 00000000 00000000 index 0 pass 0; first bad byte 0: 00000000, want 44525354
+  read-back: DATA.BIN sector 1: found 00000000 00000000 index 0 pass 0; first bad byte 0: 00000000, want 44525354
+  read-back: DATA.BIN sector 2: found 00000000 00000000 index 0 pass 0; first bad byte 0: 00000000, want 44525354
+  read-back: DATA.BIN sector 3: found 00000000 00000000 index 0 pass 0; first bad byte 0: 00000000, want 44525354
+  read-back: DATA.BIN sector 4: found 00000000 00000000 index 0 pass 0; first bad byte 0: 00000000, want 44525354
+  read-back: DATA.BIN sector 5: found 00000000 00000000 index 0 pass 0; first bad byte 0: 00000000, want 44525354
+  read-back: DATA.BIN sector 6: found 00000000 00000000 index 0 pass 0; first bad byte 0: 00000000, want 44525354
+  read-back: DATA.BIN sector 7: found 00000000 00000000 index 0 pass 0; first bad byte 0: 00000000, want 44525354
+  read-back: DATA.BIN sector 8: found 00000000 00000000 index 0 pass 0; first bad byte 0: 00000000, want 44525354
+  read-back: DATA.BIN sector 9: found 00000000 00000000 index 0 pass 0; first bad byte 0: 00000000, want 44525354
+pass 4: write 0.0 MB/s, read 13.3 MB/s, 1920 wrong on read-back
+  read-back: DATA.BIN sector 0: found 00000000 00000000 index 0 pass 0; first bad byte 0: 00000000, want 44525354
+  read-back: DATA.BIN sector 1: found 00000000 00000000 index 0 pass 0; first bad byte 0: 00000000, want 44525354
+  read-back: DATA.BIN sector 2: found 00000000 00000000 index 0 pass 0; first bad byte 0: 00000000, want 44525354
+  read-back: DATA.BIN sector 3: found 00000000 00000000 index 0 pass 0; first bad byte 0: 00000000, want 44525354
+  read-back: DATA.BIN sector 4: found 00000000 00000000 index 0 pass 0; first bad byte 0: 00000000, want 44525354
+  read-back: DATA.BIN sector 5: found 00000000 00000000 index 0 pass 0; first bad byte 0: 00000000, want 44525354
+  read-back: DATA.BIN sector 6: found 00000000 00000000 index 0 pass 0; first bad byte 0: 00000000, want 44525354
+  read-back: DATA.BIN sector 7: found 00000000 00000000 index 0 pass 0; first bad byte 0: 00000000, want 44525354
+  read-back: DATA.BIN sector 8: found 00000000 00000000 index 0 pass 0; first bad byte 0: 00000000, want 44525354
+  read-back: DATA.BIN sector 9: found 00000000 00000000 index 0 pass 0; first bad byte 0: 00000000, want 44525354
+pass 5: write 1.1 MB/s, read 14.0 MB/s, 1920 wrong on read-back
+  read-back: DATA.BIN sector 0: found 00000000 00000000 index 0 pass 0; first bad byte 0: 00000000, want 44525354
+  read-back: DATA.BIN sector 1: found 00000000 00000000 index 0 pass 0; first bad byte 0: 00000000, want 44525354
+  read-back: DATA.BIN sector 2: found 00000000 00000000 index 0 pass 0; first bad byte 0: 00000000, want 44525354
+  read-back: DATA.BIN sector 3: found 00000000 00000000 index 0 pass 0; first bad byte 0: 00000000, want 44525354
+  read-back: DATA.BIN sector 4: found 00000000 00000000 index 0 pass 0; first bad byte 0: 00000000, want 44525354
+  read-back: DATA.BIN sector 5: found 00000000 00000000 index 0 pass 0; first bad byte 0: 00000000, want 44525354
+  read-back: DATA.BIN sector 6: found 00000000 00000000 index 0 pass 0; first bad byte 0: 00000000, want 44525354
+  read-back: DATA.BIN sector 7: found 00000000 00000000 index 0 pass 0; first bad byte 0: 00000000, want 44525354
+  read-back: DATA.BIN sector 8: found 00000000 00000000 index 0 pass 0; first bad byte 0: 00000000, want 44525354
+  read-back: DATA.BIN sector 9: found 00000000 00000000 index 0 pass 0; first bad byte 0: 00000000, want 44525354
+pass 6: write 0.0 MB/s, read 13.5 MB/s, 1901 wrong on read-back
+  read-back: DATA.BIN sector 0: found 00000000 00000000 index 0 pass 0; first bad byte 0: 00000000, want 44525354
+  read-back: DATA.BIN sector 1: found 00000000 00000000 index 0 pass 0; first bad byte 0: 00000000, want 44525354
+  read-back: DATA.BIN sector 2: found 00000000 00000000 index 0 pass 0; first bad byte 0: 00000000, want 44525354
+  read-back: DATA.BIN sector 3: found 00000000 00000000 index 0 pass 0; first bad byte 0: 00000000, want 44525354
+  read-back: DATA.BIN sector 4: found 00000000 00000000 index 0 pass 0; first bad byte 0: 00000000, want 44525354
+  read-back: DATA.BIN sector 5: found 00000000 00000000 index 0 pass 0; first bad byte 0: 00000000, want 44525354
+  read-back: DATA.BIN sector 6: found 00000000 00000000 index 0 pass 0; first bad byte 0: 00000000, want 44525354
+  read-back: DATA.BIN sector 7: found 00000000 00000000 index 0 pass 0; first bad byte 0: 00000000, want 44525354
+  read-back: DATA.BIN sector 8: found 00000000 00000000 index 0 pass 0; first bad byte 0: 00000000, want 44525354
+  read-back: DATA.BIN sector 9: found 00000000 00000000 index 0 pass 0; first bad byte 0: 00000000, want 44525354
+pass 7: write 0.7 MB/s, read 13.7 MB/s, 1896 wrong on read-back
+  read-back: DATA.BIN sector 0: found 00000000 00000000 index 0 pass 0; first bad byte 0: 00000000, want 44525354
+  read-back: DATA.BIN sector 1: found 00000000 00000000 index 0 pass 0; first bad byte 0: 00000000, want 44525354
+  read-back: DATA.BIN sector 2: found 00000000 00000000 index 0 pass 0; first bad byte 0: 00000000, want 44525354
+  read-back: DATA.BIN sector 3: found 00000000 00000000 index 0 pass 0; first bad byte 0: 00000000, want 44525354
+  read-back: DATA.BIN sector 4: found 00000000 00000000 index 0 pass 0; first bad byte 0: 00000000, want 44525354
+  read-back: DATA.BIN sector 5: found 00000000 00000000 index 0 pass 0; first bad byte 0: 00000000, want 44525354
+  read-back: DATA.BIN sector 6: found 00000000 00000000 index 0 pass 0; first bad byte 0: 00000000, want 44525354
+  read-back: DATA.BIN sector 7: found 00000000 00000000 index 0 pass 0; first bad byte 0: 00000000, want 44525354
+  read-back: DATA.BIN sector 8: found 00000000 00000000 index 0 pass 0; first bad byte 0: 00000000, want 44525354
+  read-back: DATA.BIN sector 9: found 00000000 00000000 index 0 pass 0; first bad byte 0: 00000000, want 44525354
+pass 8: write 2.0 MB/s, read 13.8 MB/s, 1721 wrong on read-back
+  read-back: DATA.BIN sector 0: found 00000000 00000000 index 0 pass 0; first bad byte 0: 00000000, want 44525354
+  read-back: DATA.BIN sector 1: found 00000000 00000000 index 0 pass 0; first bad byte 0: 00000000, want 44525354
+  read-back: DATA.BIN sector 2: found 00000000 00000000 index 0 pass 0; first bad byte 0: 00000000, want 44525354
+  read-back: DATA.BIN sector 3: found 00000000 00000000 index 0 pass 0; first bad byte 0: 00000000, want 44525354
+  read-back: DATA.BIN sector 4: found 00000000 00000000 index 0 pass 0; first bad byte 0: 00000000, want 44525354
+  read-back: DATA.BIN sector 5: found 00000000 00000000 index 0 pass 0; first bad byte 0: 00000000, want 44525354
+  read-back: DATA.BIN sector 6: found 00000000 00000000 index 0 pass 0; first bad byte 0: 00000000, want 44525354
+  read-back: DATA.BIN sector 7: found 00000000 00000000 index 0 pass 0; first bad byte 0: 00000000, want 44525354
+  read-back: DATA.BIN sector 8: found 00000000 00000000 index 0 pass 0; first bad byte 0: 00000000, want 44525354
+  read-back: DATA.BIN sector 9: found 00000000 00000000 index 0 pass 0; first bad byte 0: 00000000, want 44525354
+pass 9: write 0.0 MB/s, read 13.6 MB/s, 1750 wrong on read-back
+
+TS17 USB RAM test
+mode 0x001 (out-dma)
+seed 0x00000000 pass 9 control_writes 60 connections 117
+sectors_checked 2265 sectors_bad 1545
+pieces_dma 89 bad 52; pieces_cpu 0 bad 0; pieces_unknown 0 bad 0
+bad_cbws 54 card_load_reads 352736 card_load_errors 0 card_writes_dropped 0
+USB OUT data: 666 xfers
+ 8713 KiB, 22.5 MB/s
+ avg 595 us, max 1112 us
+ gap avg 15774 us (653)
+ waiting 289, by DMA 666
+ failed 0, DMA stopped 1
+Card writes: 0 calls
+ 0 blocks, 0.0 MB/s
+ avg 0 us, max 0 us
+ data alone 0.0 MB/s
+ stop avg 0 us
+ busy avg 0 us
+Card reads: 1 calls
+ 32 blocks, 10.5 MB/s
+error 1: lba 26 (DATA.BIN sector 0, piece sector 0): found 00000000 00000000 index 0 pass 0, want pass 1; first bad byte 0: 00000000, want 44525354
+  transfer: DMA, len 16384 got 16384, mode 0x001, drained 0, status at start 0x12, dma left 0, 679 us, status 0
+error 2: lba 27 (DATA.BIN sector 1, piece sector 1): found c996fc5c d5b39d12 index 1146245972 pass 788321285, want pass 1; first bad byte 0: c996fc5c, want 44525354
+  transfer: DMA, len 16384 got 16384, mode 0x001, drained 0, status at start 0x12, dma left 0, 679 us, status 0
+error 3: lba 28 (DATA.BIN sector 2, piece sector 2): found ffd7d5b1 a95f1721 index 1146245972 pass 788321285, want pass 1; first bad byte 0: ffd7d5b1, want 44525354
+  transfer: DMA, len 16384 got 16384, mode 0x001, drained 0, status at start 0x12, dma left 0, 679 us, status 0
+error 4: lba 29 (DATA.BIN sector 3, piece sector 3): found 69ac66bc 4a091421 index 1146245972 pass 788321285, want pass 1; first bad byte 0: 69ac66bc, want 44525354
+  transfer: DMA, len 16384 got 16384, mode 0x001, drained 0, status at start 0x12, dma left 0, 679 us, status 0
+error 5: lba 30 (DATA.BIN sector 4, piece sector 4): found 8a94c935 65fe7d6c index 1146245972 pass 788321285, want pass 1; first bad byte 0: 8a94c935, want 44525354
+  transfer: DMA, len 16384 got 16384, mode 0x001, drained 0, status at start 0x12, dma left 0, 679 us, status 0
+error 6: lba 31 (DATA.BIN sector 5, piece sector 5): found b9ef6b41 c46b4142 index 1146245972 pass 788321285, want pass 1; first bad byte 0: b9ef6b41, want 44525354
+  transfer: DMA, len 16384 got 16384, mode 0x001, drained 0, status at start 0x12, dma left 0, 679 us, status 0
+error 7: lba 32 (DATA.BIN sector 6, piece sector 6): found ea99801e 89df8733 index 1146245972 pass 788321285, want pass 1; first bad byte 0: ea99801e, want 44525354
+  transfer: DMA, len 16384 got 16384, mode 0x001, drained 0, status at start 0x12, dma left 0, 679 us, status 0
+error 8: lba 33 (DATA.BIN sector 7, piece sector 7): found b11ac5f6 dd2a55a4 index 1146245972 pass 788321285, want pass 1; first bad byte 0: b11ac5f6, want 44525354
+  transfer: DMA, len 16384 got 16384, mode 0x001, drained 0, status at start 0x12, dma left 0, 679 us, status 0
+error 9: lba 34 (DATA.BIN sector 8, piece sector 8): found 74cd2f23 f40dd157 index 1146245972 pass 788321285, want pass 1; first bad byte 0: 74cd2f23, want 44525354
+  transfer: DMA, len 16384 got 16384, mode 0x001, drained 0, status at start 0x12, dma left 0, 679 us, status 0
+error 10: lba 35 (DATA.BIN sector 9, piece sector 9): found 3b1807f8 47045b6b index 1146245972 pass 788321285, want pass 1; first bad byte 0: 3b1807f8, want 44525354
+  transfer: DMA, len 16384 got 16384, mode 0x001, drained 0, status at start 0x12, dma left 0, 679 us, status 0
+error 11: lba 36 (DATA.BIN sector 10, piece sector 10): found 177817a3 a403d1c5 index 1146245972 pass 788321285, want pass 1; first bad byte 0: 177817a3, want 44525354
+  transfer: DMA, len 16384 got 16384, mode 0x001, drained 0, status at start 0x12, dma left 0, 679 us, status 0
+error 12: lba 37 (DATA.BIN sector 11, piece sector 11): found d7e722d2 44121a8c index 1146245972 pass 788321285, want pass 1; first bad byte 0: d7e722d2, want 44525354
+  transfer: DMA, len 16384 got 16384, mode 0x001, drained 0, status at start 0x12, dma left 0, 679 us, status 0
+
+result: player checked 2265 sectors, 1545 wrong as they came in; 16726 wrong on read-back; 54 bad CBWs
+exit 1 (16:37:41)

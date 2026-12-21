@@ -18,8 +18,8 @@ Images (built from this branch, 2026-12-18):
 
 | Image | File (`rea\build\...`) | sha256 |
 |---|---|---|
-| RAM test | `russ-ts17-ramtest\rockbox-ts17-russ-k11-ramtest.bin` | `e17b34c1...c8f18e` |
-| k11 | `russ-ts17-k11\rockbox-ts17-russ-k11.bin` | `3eb68bf5...db0d589a` |
+| RAM test | `russ-ts17-ramtest\rockbox-ts17-russ-k11-ramtest.bin` | `9195e58d...5dce99226` (tested; the first, `e17b34c1...`, panicked: see Results) |
+| k11 | `russ-ts17-k11\rockbox-ts17-russ-k11.bin` | `9b086c0b...8979c0a85` |
 
 k11 has the same module ID as k10, so your card's `.rockbox` stays as it
 is. The RAM test image has a different one: it can't play music, and the
@@ -106,8 +106,11 @@ What counts as a result:
    every sector, and deletes it again. That's an ordinary write by the
    CPU, the same as copying a file.
 4. Unplug. Main menu > System > Debug (Keep Out!) > **USB transfer
-   stats**. Take a photo of the screen, or scroll with next and read out
-   the lines. (play/pause clears the counters; previous leaves.)
+   stats** (the last item, below "Reboot to USB download mode"). Take a
+   photo of the screen, or scroll with next and read out the lines.
+   (play/pause clears the counters; previous leaves.) The counters are
+   kept only until the player turns off, so read them before that, and
+   before any other image is flashed.
    - [ ] "USB OUT data" shows transfers and a rate; "Card writes" shows
          calls, rate, and the stop and busy averages.
 
@@ -120,4 +123,56 @@ in the card write path and no DMA is needed. If the USB side is, OUT DMA
 
 ## Results
 
-(to be filled in)
+### Part 1: the USB RAM test (2026-12-18, 16:06-17:30)
+
+The first flash (`e17b34c1...`) panicked as USB connected. Rockbox
+flushes what it wrote since boot; the image refused the write, and the
+file system panics on a failed write ("dc_writeback_callback ... Could
+not write sector"). Nothing reached the card. The image now drops card
+writes and reports them done. The tested image is `9195e58d...`
+(flashed 16:22, 204 of 208 sectors). Raw output of every run:
+[results/usb-ramtest-2026-12-18/](results/usb-ramtest-2026-12-18/).
+
+| Run | Mode | Result |
+|---|---|---|
+| R1 | `cpu`, 20 passes | clean: 38,400 sectors right on arrival and on read-back; 6.0 MB/s write, 13.5 MB/s read |
+| R2 | `card-load`, 20 passes | clean: 38,400 sectors, with the card's DMA reading 1,982 x 16 KiB alongside; 5.5 / 9.1 MB/s |
+| R3 | `out-dma+reset-each+card-load` | **the old fault, reproduced** in under 2.5 min: one 16 KiB DMA piece wrong (the PC's own data, 20 bytes early: 20 bytes lost at its start), 1 bad CBW, 6 DMA transfers stopped unfinished, 7 reconnects |
+| R4 | `out-dma+card-load`, 5 min | 68 of 107 DMA pieces wrong (bytes inserted near the start: data late by 8-12 bytes), 52 bad CBWs, 61 reconnects |
+| R5 | `out-dma`, 5 min | 52 of 89 wrong, 54 bad CBWs: the same **without** the card's DMA |
+| R6, R8 | `uncached` | not run: the wrong bytes are the PC's own data, shifted, not stale memory, so the cache can't explain them |
+| R7 | `out-dma+drain-first+card-load`, 5 min | still wrong. The first bad piece had no packet waiting (status 0x12) and began with zeros; the CPU pieces after it were wrong too (the stream out of step) |
+| R9 | `out-dma+bytewise+card-load`, 4 min | 5 of 163 wrong, 14 bad CBWs; and 2.9 MB/s inside a transfer, far slower than the CPU |
+| R9b | `out-dma+single32+card-load` | hung for the whole 25 min (as on 2026-12-16: it never completes); the player then left USB |
+| R10 | `in-no-commit` | not run (the player had left USB) |
+
+What it shows:
+
+- The fault is the DMA reading EP2's FIFO port out of step with the
+  packets. Bytes are read before a packet's data is there (zeros or junk
+  inserted), or lost. The DMA then reaches its count early or late, the
+  rest stays in the FIFO, and the next command arrives garbled (bad CBW)
+  or the next transfer hangs. Every DMA mode tried does it. With stock's
+  bursts, once out of step, nearly every other piece is wrong.
+- It isn't the card's DMA (R5), packets waiting at the start (R7), or the
+  PSRAM cache (the data is the PC's own, shifted).
+- Inside a transfer, burst DMA moved about 22.5 MB/s, no better than the
+  CPU (R1/R2's CPU figure was spoilt by the timer glitch, fixed since).
+  Byte-wise DMA moved 2.9 MB/s.
+- Verdict: **OUT DMA stays off.** What's left untried changes when
+  packets may come in (no auto mode; the endpoint armed only once the DMA
+  is set up). Nothing suggests that would beat the CPU.
+
+### Part 2: k11 (2026-12-18, flashed 17:30)
+
+k11 `9b086c0b...` (with the timer fix), flashed with `flashwatch.sh`
+(203 of 207 sectors). The card wasn't touched: same module ID.
+
+- A 256 MiB file written to the card in 1 MiB unbuffered writes, read
+  back and compared, then deleted: **write 4.3 MB/s, read 9.4 MB/s, 0
+  sectors wrong** (`usbramtest --file E:\ts17-speed-test.bin --mb 256`).
+- USB transfer stats after it: not read. On 2026-12-19 the upstream
+  hardware test (the u1 image; by `upstream-prs.md`, k10 goes back after
+  it) replaced k11 before the screen was read, and the counters went with
+  it. On 2026-12-21 the owner found no stats item: the player was no
+  longer on k11. To do again: flash k11, then steps 3 and 4.
