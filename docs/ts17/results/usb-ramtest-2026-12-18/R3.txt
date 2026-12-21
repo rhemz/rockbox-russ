@@ -1,0 +1,47 @@
+drive E:, mode 0x061 (out-dma+reset-each+card-load), seed 0x44ee33db
+usbramtest: write
+TS17 USB RAM test
+mode 0x061 (out-dma reset-each card-load)
+seed 0x00000000 pass 1 control_writes 41 connections 8
+sectors_checked 342 sectors_bad 32
+pieces_dma 15 bad 1; pieces_cpu 0 bad 0; pieces_unknown 2 bad 0
+bad_cbws 1 card_load_reads 105452 card_load_errors 0 card_writes_dropped 0
+USB OUT data: 49 xfers
+ 631 KiB, 10.2 MB/s
+ avg 1288 us, max 2039 us
+ gap avg 703 us (47)
+ waiting 35, by DMA 49
+ failed 0, DMA stopped 6
+Card writes: 0 calls
+ 0 blocks, 0.0 MB/s
+ avg 0 us, max 0 us
+ data alone 0.0 MB/s
+ stop avg 0 us
+ busy avg 0 us
+Card reads: 98001 calls
+ 3136032 blocks, 10.9 MB/s
+error 1: lba 336 (DATA.BIN sector 310, piece sector 0): found bd9cfe6f 6870e7a7 index 3825434949 pass 289800528, want pass 1; first bad byte 0: bd9cfe6f, want 44525354
+  transfer: DMA, len 16384 got 16384, mode 0x061, drained 0, status at start 0x14, dma left 0, 1982 us, status 0
+error 2: lba 337 (DATA.BIN sector 311, piece sector 1): found b56a59dd 34615855 index 4061465568 pass 1045260500, want pass 1; first bad byte 0: b56a59dd, want 44525354
+  transfer: DMA, len 16384 got 16384, mode 0x061, drained 0, status at start 0x14, dma left 0, 1982 us, status 0
+error 3: lba 338 (DATA.BIN sector 312, piece sector 2): found 30c97857 e7b16176 index 3093779353 pass 278857971, want pass 1; first bad byte 0: 30c97857, want 44525354
+  transfer: DMA, len 16384 got 16384, mode 0x061, drained 0, status at start 0x14, dma left 0, 1982 us, status 0
+error 4: lba 339 (DATA.BIN sector 313, piece sector 3): found 481947b1 7d05af06 index 3561252340 pass 1201928361, want pass 1; first bad byte 0: 481947b1, want 44525354
+  transfer: DMA, len 16384 got 16384, mode 0x061, drained 0, status at start 0x14, dma left 0, 1982 us, status 0
+error 5: lba 340 (DATA.BIN sector 314, piece sector 4): found a58f035c f970946e index 2488865680 pass 1933727781, want pass 1; first bad byte 0: a58f035c, want 44525354
+  transfer: DMA, len 16384 got 16384, mode 0x061, drained 0, status at start 0x14, dma left 0, 1982 us, status 0
+error 6: lba 341 (DATA.BIN sector 315, piece sector 5): found 1daa6054 65b9d804 index 2308414552 pass 965249942, want pass 1; first bad byte 0: 1daa6054, want 44525354
+  transfer: DMA, len 16384 got 16384, mode 0x061, drained 0, status at start 0x14, dma left 0, 1982 us, status 0
+error 7: lba 342 (DATA.BIN sector 316, piece sector 6): found 14e977f2 78f275d9 index 4284518749 pass 1143191800, want pass 1; first bad byte 0: 14e977f2, want 44525354
+  transfer: DMA, len 16384 got 16384, mode 0x061, drained 0, status at start 0x14, dma left 0, 1982 us, status 0
+error 8: lba 343 (DATA.BIN sector 317, piece sector 7): found 54f67ea8 ff455419 index 3977085370 pass 4201057223, want pass 1; first bad byte 0: 54f67ea8, want 44525354
+  transfer: DMA, len 16384 got 16384, mode 0x061, drained 0, status at start 0x14, dma left 0, 1982 us, status 0
+error 9: lba 344 (DATA.BIN sector 318, piece sector 8): found c6b5f6c3 75d8f455 index 18767484 pass 2431048084, want pass 1; first bad byte 0: c6b5f6c3, want 44525354
+  transfer: DMA, len 16384 got 16384, mode 0x061, drained 0, status at start 0x14, dma left 0, 1982 us, status 0
+error 10: lba 345 (DATA.BIN sector 319, piece sector 9): found a30a611d 0a1f67a9 index 1001172828 pass 1722316703, want pass 1; first bad byte 0: a30a611d, want 44525354
+  transfer: DMA, len 16384 got 16384, mode 0x061, drained 0, status at start 0x14, dma left 0, 1982 us, status 0
+error 11: lba 346 (DATA.BIN sector 320, piece sector 10): found f937f41f f136ef65 index 3079763976 pass 2325134400, want pass 1; first bad byte 0: f937f41f, want 44525354
+  transfer: DMA, len 16384 got 16384, mode 0x061, drained 0, status at start 0x14, dma left 0, 1982 us, status 0
+error 12: lba 347 (DATA.BIN sector 321, piece sector 11): found 2812b8f2 9e9429f4 index 1862148097 pass 4113889982, want pass 1; first bad byte 0: 2812b8f2, want 44525354
+  transfer: DMA, len 16384 got 16384, mode 0x061, drained 0, status at start 0x14, dma left 0, 1982 us, status 0
+exit 2 (16:26:25)

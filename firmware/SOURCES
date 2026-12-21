@@ -2183,6 +2183,12 @@ target/arm/lark/usb-drv-lark-dma.c
 #else
 target/arm/lark/usb-drv-lark.c
 #endif
+#ifdef TS17_LARK
+target/arm/lark/xferstats-lark.c
+#endif
+#ifdef TS17_USB_RAMTEST
+target/arm/lark/usb-ramtest-lark.c
+#endif
 target/arm/lark/backlight-lark.c
 target/arm/lark/power-lark.c
 target/arm/lark/sd-lark.c

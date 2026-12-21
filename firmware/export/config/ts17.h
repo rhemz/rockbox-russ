@@ -112,6 +112,23 @@
 #define USB_WRITE_BUFFER_SIZE (16 * 1024)
 #endif
 
+/* The USB RAM test image (EXTRA_DEFINES -DTS17_USB_RAMTEST; a test image,
+ * never a release): mass storage serves a 1 MiB RAM disk in place of the
+ * card, card writes are dropped (sd-lark.c), and USB OUT DMA runs in the
+ * modes the host picks through the disk's CONTROL.BIN, its results in
+ * STATS.TXT (usb-ramtest-lark.c, tools/ts17/usbramtest.cs). The owner's
+ * rule: OUT DMA reaches a real card only after this test has reproduced
+ * its old fault and then run clean. */
+#ifdef TS17_USB_RAMTEST
+#ifdef TS17_DEV
+#error "TS17_USB_RAMTEST needs the normal USB driver (usb-drv-lark-dma.c)"
+#endif
+#define USB_USE_RAMDISK
+/* the disk's 1 MiB comes from playback's buffer, which an ordinary
+ * allocation can't make it give up (usb_storage.c) */
+#define USB_STORAGE_ALLOC_HARD
+#endif
+
 /* From config/yp3.h, which the owner's own port (k1-k8) was built on, each
  * for the reason given there; without them on k9 (2026-12-18):
  * - TAGCACHE_LOWMEM: with no dircache or RAM database at 4 MiB the commit

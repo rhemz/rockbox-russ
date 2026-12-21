@@ -1,0 +1,1 @@
+E:\ts17-speed-test.bin: 256 MiB, write 4.3 MB/s, read 9.4 MB/s, 0 sectors wrong on read-back

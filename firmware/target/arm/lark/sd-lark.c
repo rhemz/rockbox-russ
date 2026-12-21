@@ -26,6 +26,18 @@
 #include "gpio-lark.h"
 #include "devlog.h"
 
+/* TS17: transfer timing for System > Debug > USB transfer stats */
+#ifdef TS17_LARK
+#include "xferstats-lark.h"
+#define XS_NOW()        lark_xstats_usec()
+#define XS_ADD(f, v)    (lark_xstats.f += (v))
+#define XS_MAX(f, v)    do { if ((v) > lark_xstats.f) lark_xstats.f = (v); } while (0)
+#else
+#define XS_NOW()        0u
+#define XS_ADD(f, v)    ((void)(v))
+#define XS_MAX(f, v)    ((void)(v))
+#endif
+
 /* The board's pads (gpio-lark.h): PIN_SD_BUS0..4, PIN_SD_CLK, PIN_SD_POWER
  * (high: powered), PIN_SD_DETECT (low: a card) */
 #define SD_PIN_MODE     0x580a      /* function 0x0a, pad 0x58: L-F-0024 */
@@ -347,10 +359,23 @@ static int transfer(sector_t start, int count, void *buf, bool write)
         return -ENODEV;
     if (count <= 0 || start + count > card_info.numblocks)
         return -EINVAL;
+#ifdef TS17_USB_RAMTEST
+    /* The USB RAM test image never writes the card (ts17.h). A write is
+     * dropped and reported done: the file system panics on a failed one
+     * (fat.c dc_writeback_callback(), when USB connects and it flushes
+     * what Rockbox wrote since boot). Its view of the card may then differ
+     * from the card until a reboot; the card stays as it was. */
+    if (write) {
+        lark_xstats.wr_dropped += count;
+        return 0;
+    }
+#endif
 
     mutex_lock(&sd_mutex);
     uint8_t *p = buf;
     int rc = 0;
+    const int blocks = count;
+    const uint32_t t_all = XS_NOW();
     while (count && !rc) {
         bool aligned = !((uintptr_t)p & (CACHEALIGN_SIZE - 1));
         unsigned n = aligned ? MIN(count, MAX_BLOCKS) : 1;
@@ -361,16 +386,35 @@ static int transfer(sector_t start, int count, void *buf, bool write)
 
         if (write && !aligned)
             memcpy(bounce, p, SD_BLOCK_SIZE);
+        const uint32_t t_data = XS_NOW();
         rc = dma_blocks(cmd, addr, write, dma_buf, n, SD_BLOCK_SIZE);
+        const uint32_t t_stop = XS_NOW();
         if (n > 1 && send_cmd(SD_STOP_TRANSMISSION, 0, RSP_R1B, NULL))
             rc = rc ? rc : -2;
+        const uint32_t t_busy = XS_NOW();
         if (write && !rc)
             rc = wait_card_ready();
+        if (write) {
+            XS_ADD(wr_data_us, t_stop - t_data);
+            XS_ADD(wr_stop_us, t_busy - t_stop);
+            XS_ADD(wr_busy_us, XS_NOW() - t_busy);
+        }
         if (!write && !aligned && !rc)
             memcpy(p, bounce, SD_BLOCK_SIZE);
         start += n;
         count -= n;
         p += n * SD_BLOCK_SIZE;
+    }
+    const uint32_t t_took = XS_NOW() - t_all;
+    if (write) {
+        XS_ADD(wr_calls, 1);
+        XS_ADD(wr_blocks, blocks);
+        XS_ADD(wr_us, t_took);
+        XS_MAX(wr_max_us, t_took);
+    } else {
+        XS_ADD(rd_calls, 1);
+        XS_ADD(rd_blocks, blocks);
+        XS_ADD(rd_us, t_took);
     }
     last_activity = current_tick;
     mutex_unlock(&sd_mutex);

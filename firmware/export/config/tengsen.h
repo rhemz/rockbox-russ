@@ -168,6 +168,9 @@
  * shell, usbstorage, unplug, monitor, keys): uncounted, they left a
  * plugin's third thread no slot (mpegplayer's buffering thread) */
 #define TARGET_EXTRA_THREADS 7
+#elif defined(TS17_USB_RAMTEST)
+/* The RDS thread and the TS17 USB RAM test's card reader */
+#define TARGET_EXTRA_THREADS 2
 #else
 #define TARGET_EXTRA_THREADS 1  /* RDS thread */
 #endif

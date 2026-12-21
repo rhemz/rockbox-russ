@@ -1,0 +1,2 @@
+drive E:, mode 0x051 (out-dma+single32+card-load), seed 0x33ffd260
+exit 124 (17:26:45)

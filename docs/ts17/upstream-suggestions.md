@@ -147,6 +147,13 @@ one.
    top of upstream's code, with reads at 8-10 MB/s. Writes there were
    3.3-3.5 MB/s against k8's 5-5.5, which points at the card write path,
    not USB (not yet investigated). Biggest user-visible gain.
+
+   Still to measure before any of this goes as a fact (k11, 2026-12-18):
+   the RAM test image tries OUT DMA where a fault costs nothing, and
+   shows whether the DMA sees PSRAM's cache when given the cached view.
+   Upstream's drivers give it the uncached view (L-F-0023); our USB
+   driver gives it the cached one. Whatever comes out goes with this item
+   as facts.
 4. **Headphone detect works on GPIO63.** Upstream's `ts17.h` says GPIO63
    stays high whether the jack is empty or full. With the pad's bits 11:8
    cleared, it reads 0 with headphones in and 1 without. Measured
@@ -218,43 +225,51 @@ one.
     CARDFILES and viewers.config entries carry a CR, which makes folders
     and files on the card with CR in their names. Status: fixed in
     `tools/yp3/rocks.sh`, tested by staging k9 and k10.
+12. **The USB RAM disk overruns its memory** (`usb_storage.c`, found
+    2026-12-18). With `USB_USE_RAMDISK` and the usual dynamic allocation,
+    `ramdisk_buffer` points just past the transfer buffers, but the
+    allocation is sized without the disk: the RAM disk lands on whatever
+    follows. The fix adds the disk to both allocation sizes. Only builds
+    that define `USB_USE_RAMDISK` see it (none of upstream's targets do).
+    How: an issue, low priority. Status: fixed here for the k11 RAM test
+    image.
 
 ## Features (a record; the fork's own, not candidates unless the owner picks one)
 
-12. **USB-screen holds.** Holding on/off 3 s reboots to download mode;
+13. **USB-screen holds.** Holding on/off 3 s reboots to download mode;
     holding play/pause 3 s switches to charge only until unplug, through a
     generic `usb_power_only_now()` in usb.c plus the target's keys. Today
     the Debug menu's entry needs charge-only mode, so with a computer
     attached download mode needs the power-off procedure. Tested on k5-k9.
-13. **Eject leaves the USB screen** (k10, `USB_LEAVE_ON_EJECT`). When the
+14. **Eject leaves the USB screen** (k10, `USB_LEAVE_ON_EJECT`). When the
     host ejects every LUN with an explicit LoEj (Windows' Eject), the
     player leaves for charge only, once the CSW is out, by the same path
     as the play/pause hold. Official Rockbox took out "leave on eject" in
     2009 because Windows unlocks idle drives. Keying it on LoEj only avoids
     that, so it could be offered behind a define. Status: k10.
-14. **Media keys on a dark screen** (k10, `HAVE_DARK_MEDIA_KEYS`). On a
+15. **Media keys on a dark screen** (k10, `HAVE_DARK_MEDIA_KEYS`). On a
     dark screen with a track loaded, a target's chosen keys act as
     previous, play/pause and next anywhere except Now Playing. A generic
     hook in button.c (`button_set_dark_press_map()`) maps the press to
     Rockbox's multimedia buttons; the target names its keys. Useful on
     players whose ring keys mean back and enter in lists. Status: k10.
-15. **First Buttonpress Enables Backlight Only: When Not Playing.** A
+16. **First Buttonpress Enables Backlight Only: When Not Playing.** A
     generic setting; the default is unchanged. Tested on k6-k9.
-16. **A Now Playing key that turns the screen off** (k10,
+17. **A Now Playing key that turns the screen off** (k10,
     `HAVE_SCREEN_OFF_KEY`, `ACTION_WPS_SCREEN_OFF`); the key on a dark
     screen only lights it.
-17. **Keyclicks only in menus and lists** (k10, `KEYCLICK_NOT_ON_PLAYERS`).
-18. **Set As Backdrop picker** in Theme Settings. Generic, with no new
+18. **Keyclicks only in menus and lists** (k10, `KEYCLICK_NOT_ON_PLAYERS`).
+19. **Set As Backdrop picker** in Theme Settings. Generic, with no new
     strings. Tested on k8 and k9.
-19. **Target-settable defaults:** DEFAULT_TALK_MENU, DEFAULT_BACKDROP,
+20. **Target-settable defaults:** DEFAULT_TALK_MENU, DEFAULT_BACKDROP,
     KEYCLICK_LEVEL_PCT, LARK_VOLUME_DEFAULT, and now LARK_RTC_START_YEAR (an
     unset clock starts at a recent date).
-20. **Building on Windows (MSYS2 with a native Arm GCC):** addtargetdir.pl,
+21. **Building on Windows (MSYS2 with a native Arm GCC):** addtargetdir.pl,
     bmp2rb, genlang, functions.make. Only matters if upstream wants Windows
     contributors.
-21. **A power-on press held into Rockbox** no longer counts towards a
+22. **A power-on press held into Rockbox** no longer counts towards a
     power-off (button-ts17.c). Tested on k9.
-22. **Natural voice files** (Kokoro through sherpa-onnx, local, Apache-2.0;
+23. **Natural voice files** (Kokoro through sherpa-onnx, local, Apache-2.0;
     `tools/ts17/voice/`). Upstream ships no voice files for the TS17.
     Ours are Windows scripts; an engine for Rockbox's own `tools/voice.pl`
     would let a Linux CI make them. Best raised as an issue first. Status:
@@ -278,6 +293,9 @@ one.
   Kokoro voice choice (Nicole, Isabella) is a preference.
 - The FM preset error message with the file name and errno: a diagnostic
   until the cause is found.
+- The USB transfer stats screen and the USB RAM test image (k11): tools
+  for this fork's USB driver (upstream's moves every packet by the CPU).
+  Their findings go upstream as facts (item 3).
 - CI only on pull requests labeled `run-ci`: the fork's Actions budget.
   The fork's `release` workflow also fetches the theme and model assets
   from upstream's release rather than `github.repository`'s, which only a

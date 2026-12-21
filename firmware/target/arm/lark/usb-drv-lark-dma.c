@@ -24,6 +24,7 @@
 #include "usb_ch9.h"
 #include "usb_drv.h"
 #include "usb_core.h"
+#include "xferstats-lark.h"
 
 /* The registers outside the controller this driver touches */
 #define UREG32(a)           (*(volatile uint32_t *)(a))
@@ -183,6 +184,15 @@ struct ep_state {
     bool blocking;
     bool zlp;           /* EP0 IN: a zero-length packet still to send */
     bool dma;           /* the DMA is moving this transfer */
+    uint32_t t0;        /* bulk OUT data: lark_xstats_usec() at the start */
+#ifdef TS17_USB_RAMTEST
+    uint32_t mode;      /* RT_ bits this transfer runs with */
+    uint32_t drained;   /* bytes the CPU took before the DMA started */
+    uint32_t dma_left;  /* the DMA channel's count left when it ended */
+    uint8_t *dma_buf;   /* what the DMA moves */
+    uint32_t dma_len;
+    uint8_t cs0;        /* the endpoint's status at the start */
+#endif
 };
 
 struct usb_drv_ep_spec usb_drv_ep_specs[USB_NUM_ENDPOINTS];
@@ -192,6 +202,8 @@ static struct ep_state eps[USB_NUM_ENDPOINTS][2];   /* [ep][DIR_OUT/DIR_IN] */
 static bool ready;              /* clocked and set up: registers usable */
 static bool in_auto;            /* EP1 IN's FIFO still in auto mode after DMA */
 static uint16_t setup_wlength;
+static uint32_t out_end_us;     /* when the last bulk OUT data transfer ended */
+static bool out_end_valid;
 
 static void report_state(void)
 {
@@ -336,9 +348,16 @@ static bool dma_usable(unsigned n, bool in, const void *p, uint32_t len)
      * then finished a transfer with data that was not the host's (stale
      * FIFO contents: a mass storage write put earlier data on the card),
      * lost 64 bytes, or left them for the next command (2026-12-16, burst
-     * and single transfers both; hardware.md "USB"). Not understood yet. */
+     * and single transfers both; hardware.md "USB"). Not understood yet.
+     * Only the USB RAM test image (no card writes) turns it on, for the
+     * modes its host asks for (usb-ramtest-lark.c). */
+#ifdef TS17_USB_RAMTEST
+    if (!in && !(usb_ramtest_mode & RT_OUT_DMA))
+        return false;
+#else
     if (!in)
         return false;
+#endif
     if (n != (in ? DMA_EP_IN : DMA_EP_OUT) || !len || len > DMA_MAX ||
         (len & 511) || (a & 3) || (!in && len < 1024))
         return false;
@@ -347,15 +366,50 @@ static bool dma_usable(unsigned n, bool in, const void *p, uint32_t len)
            (a >= 0x18000000 && a + len <= 0x18400000);
 }
 
-static void dma_go(unsigned n, bool in, uint8_t *buf, uint32_t len)
+/* MODE: the RAM test's RT_ bits (0 in other builds). The address the DMA
+ * is given is the buffer's own: in PSRAM, its cached view (upstream's
+ * drivers give the DMA the uncached view, lark_dma_address(), with the
+ * cache written back or discarded around it: system-target.h; the RAM
+ * test's RT_UNCACHED and RT_IN_UNCACHED try that here). */
+static void dma_go(unsigned n, bool in, uint8_t *buf, uint32_t len,
+                   uint32_t mode)
 {
     unsigned ch = in ? DMA_CH_IN : DMA_CH_OUT, blk = in ? AUTO_IN : AUTO_OUT;
+    uint32_t addr = (uintptr_t)buf;
+    bool reset = in;
+    uint8_t go = 1;                     /* 32-bit transfers */
+    uint32_t out_ctl = UD_DMA_CTL_FROM_DEV(DMA_LINE_USB);  /* stock's bursts */
+
+    (void)mode;
+#ifdef TS17_USB_RAMTEST
+    eps[n][in].dma_buf = buf;
+    eps[n][in].dma_len = len;
+    /* IN: the RAM disk's data comes through the CPU (memcpy), so it may
+     * sit in the cache: written back first unless the mode says not */
+    if (in && !(mode & RT_IN_NO_COMMIT))
+        commit_dcache_range(buf, len);
+    if (in && (mode & RT_IN_UNCACHED))
+        addr = lark_dma_address(buf);
+    if (!in) {
+        if (mode & RT_UNCACHED) {
+            discard_dcache_range(buf, len);
+            addr = lark_dma_address(buf);
+        }
+        reset = mode & RT_RESET_EACH;
+        if (mode & RT_BYTEWISE) {
+            go = 0x11;                  /* the boot ROM's */
+            out_ctl = 0x220084;         /* byte-wide single transfers */
+        } else if (mode & RT_SINGLE32) {
+            out_ctl |= UD_DMA_CTL_SINGLE;
+        }
+    }
+#endif
 
     /* IN: reset the auto-transfer block first, as stock. OUT: no reset
      * between transfers, as the boot ROM (only after enabling auto mode:
      * usb_drv_ep_init): with stock's reset, 1 in ~100 OUT transfers that
      * began with packets waiting lost 64 bytes and hung (2026-12-16). */
-    if (in)
+    if (reset)
         REG8(blk) = 0x80;
     REG8(blk) = 0;
     REG8(blk + 4) = len;
@@ -363,23 +417,22 @@ static void dma_go(unsigned n, bool in, uint8_t *buf, uint32_t len)
     REG8(blk + 6) = (len >> 16) | (in ? 2 : 0);     /* as stock */
     if (in)
         REG8(blk + 0xa) = 0;
-    REG8(blk) = 1;                      /* 32-bit transfers */
+    REG8(blk) = go;
 
     UREG32(UD_DMA_START(ch)) &= ~1u;
     UREG32(UD_DMA_PEND) = DMA_BITS(ch);
     if (in) {
         UREG32(UD_DMA_CTL(ch)) =
             UD_DMA_CTL_TO_DEV(DMA_LINE_USB) | UD_DMA_CTL_W32;
-        UREG32(UD_DMA_SADDR(ch)) = (uintptr_t)buf;
+        UREG32(UD_DMA_SADDR(ch)) = addr;
         UREG32(UD_DMA_DADDR(ch)) = FIFO_ADDR(n);
     } else {
-        /* single transfers, as the boot ROM's OUT (it moves bytes): with
-         * stock's bursts, OUT data alongside the card's DMA ended 64 bytes
-         * off a packet now and then (2026-12-16) */
-        UREG32(UD_DMA_CTL(ch)) = UD_DMA_CTL_FROM_DEV(DMA_LINE_USB) |
-                                     UD_DMA_CTL_SINGLE | UD_DMA_CTL_W32;
+        /* 2026-12-16 in Rockbox, alongside the card's DMA: stock's bursts
+         * ended 64 bytes off a packet now and then; single 32-bit
+         * transfers never finished (hardware.md "USB") */
+        UREG32(UD_DMA_CTL(ch)) = out_ctl;
         UREG32(UD_DMA_SADDR(ch)) = FIFO_ADDR(n);
-        UREG32(UD_DMA_DADDR(ch)) = (uintptr_t)buf;
+        UREG32(UD_DMA_DADDR(ch)) = addr;
     }
     UREG32(UD_DMA_LEN(ch)) = len;
     UREG32(UD_DMA_START(ch)) = 1;
@@ -403,6 +456,11 @@ static void dma_end(unsigned n, bool in, bool stopped)
         usb_stat[R_USB_ERROR] = 0xd5000000 |
             REG8(in ? INCS(n) : OUTCS(n)) | REG8(in ? AUTO_IN : AUTO_OUT) << 8 |
             REG8(USBEIRQ) << 16;
+        if (!in)
+            lark_xstats.out_dma_stopped++;
+#ifdef TS17_USB_RAMTEST
+        eps[n][in].dma_left = usb_stat[R_USB_LAST] & 0xffffff;
+#endif
     }
     UREG32(UD_DMA_START(ch)) &= ~1u;
     UREG32(UD_DMA_PEND) = DMA_BITS(ch);
@@ -442,14 +500,66 @@ static void in_manual(unsigned n)
 
 /* --- transfers ---------------------------------------------------------- */
 
+/* Bulk OUT data (EP2, 1 KiB and more): timing for xferstats-lark.h */
+static bool is_out_data(unsigned n, bool in, uint32_t length)
+{
+    return n == DMA_EP_OUT && !in && length >= 1024;
+}
+
+static void out_started(unsigned n, struct ep_state *s)
+{
+    uint32_t now = lark_xstats_usec();
+    uint8_t cs = REG8(OUTCS(n));
+
+    if (out_end_valid && now - out_end_us < 1000000) {
+        lark_xstats.out_gaps++;
+        lark_xstats.out_gap_us += now - out_end_us;
+    }
+    out_end_valid = false;
+    s->t0 = now;
+    if (!(cs & CS_BUSY))                /* auto mode: a packet waits */
+        lark_xstats.out_waiting++;
+#ifdef TS17_USB_RAMTEST
+    s->cs0 = cs;
+#endif
+}
+
+static void out_finished(struct ep_state *s, int status, bool dma)
+{
+    uint32_t now = lark_xstats_usec(), us = now - s->t0;
+
+    lark_xstats.out_xfers++;
+    lark_xstats.out_kib += s->progress / 1024;
+    lark_xstats.out_us += us;
+    if (us > lark_xstats.out_max_us)
+        lark_xstats.out_max_us = us;
+    if (dma)
+        lark_xstats.out_dma++;
+    if (status)
+        lark_xstats.out_fail++;
+    out_end_us = now;
+    out_end_valid = true;
+#ifdef TS17_USB_RAMTEST
+    struct rt_xfer x = {
+        .buf = s->buf, .len = s->length, .got = s->progress,
+        .mode = s->mode, .drained = s->drained, .left = s->dma_left,
+        .us = us, .status = status, .cs = s->cs0, .dma = dma,
+    };
+    usb_ramtest_out_done(&x);
+#endif
+}
+
 /* Ends a transfer: wakes a blocking caller and tells the core. */
 static void complete(unsigned n, bool in, int status)
 {
     struct ep_state *s = &eps[n][in];
     if (!s->active)
         return;
-    if (s->dma)
+    bool dma = s->dma;
+    if (dma)
         dma_end(n, in, status != 0);
+    if (is_out_data(n, in, s->length))
+        out_finished(s, status, dma);
     s->active = false;
     s->status = status;
     if (s->blocking)
@@ -611,6 +721,24 @@ static void out_drain(unsigned n)
     }
 }
 
+#ifdef TS17_USB_RAMTEST
+/* RT_DRAIN_FIRST: the whole packets already waiting, taken by the CPU, so
+ * the DMA starts on an empty FIFO */
+static void out_take_waiting(unsigned n, struct ep_state *s)
+{
+    while (s->length - s->progress >= s->mps &&
+           !(REG8(OUTCS(n)) & CS_BUSY)) {
+        uint32_t count = REG16(OUTBC(n));
+        if (count != s->mps)
+            break;
+        fifo_read(n, s->buf + s->progress, count);
+        s->progress += count;
+        usb_stat[R_USB_OUT_PKTS]++;
+    }
+    s->drained = s->progress;
+}
+#endif
+
 static void ep_out_irq(unsigned n)
 {
     if (n == 0)
@@ -715,6 +843,11 @@ static void dma_done(unsigned n, bool in)
     UREG32(UD_DMA_PEND) = DMA_BITS(ch);
     if (!s->active || !s->dma)
         return;
+#ifdef TS17_USB_RAMTEST
+    s->dma_left = UREG32(UD_DMA_CH(ch) + 0x1c) & 0xffffff;
+    if (!in && (s->mode & RT_UNCACHED))
+        discard_dcache_range(s->dma_buf, s->dma_len);
+#endif
     s->progress = s->length;
     usb_stat[R_USB_DMA] += in ? 1 : 0x10000;
     complete(n, in, 0);
@@ -753,9 +886,23 @@ static int start(int endpoint, void *ptr, int length, bool in, bool blocking)
     s->blocking = blocking;
     s->zlp = false;
     s->dma = n && dma_usable(n, in, ptr, length);
+#ifdef TS17_USB_RAMTEST
+    s->mode = usb_ramtest_mode;
+    s->drained = 0;
+    s->dma_left = 0;
+#endif
     s->active = true;
     if (blocking)
         semaphore_wait(&s->done, 0);            /* drain an old signal */
+    if (is_out_data(n, in, length))
+        out_started(n, s);
+#ifdef TS17_USB_RAMTEST
+    if (s->dma && !in && (s->mode & RT_DRAIN_FIRST)) {
+        out_take_waiting(n, s);
+        if (s->length - s->progress < 1024)
+            s->dma = false;                     /* the rest by the CPU */
+    }
+#endif
 
     if (n == 0 && in) {
         if (length == 0) {
@@ -780,16 +927,20 @@ static int start(int endpoint, void *ptr, int length, bool in, bool blocking)
         } else {
             REG8(OUT07IEN) &= ~(1 << n);        /* the DMA empties it */
         }
-        dma_go(n, in, ptr, length);
+#ifdef TS17_USB_RAMTEST
+        dma_go(n, in, s->buf + s->progress, s->length - s->progress, s->mode);
+#else
+        dma_go(n, in, ptr, length, 0);
+#endif
     } else if (in) {
         if (in_auto && n == DMA_EP_IN)
             in_manual(n);
         in_fill(n, s);      /* all buffers full: the IN interrupt goes on */
     } else {
-        if (length)
+        if (s->progress < s->length)
             out_drain(n);       /* packets that came before we asked */
         else
-            complete(n, false, 0);
+            complete(n, false, 0);  /* nothing asked, or all taken already */
     }
     restore_irq(irq);
 
