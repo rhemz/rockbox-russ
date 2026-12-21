@@ -20,7 +20,9 @@ upstream hardware test; the owner's build from now on): k10 plus USB
 write timing. Test plan and results:
 [docs/ts17/test-plan-k11.md](docs/ts17/test-plan-k11.md); k10's:
 [docs/ts17/test-plan-k10.md](docs/ts17/test-plan-k10.md). The USB RAM
-test image (USB OUT DMA) was a test only.
+test image (USB OUT DMA) was a test only. Where USB time goes, and the
+plan for faster writes:
+[docs/ts17/usb-performance.md](docs/ts17/usb-performance.md).
 
 ## Feature status
 
@@ -46,7 +48,7 @@ Legend:
 | Quiet boot with headphones in | 🧪 k10 | anti-pop power-up; k9 made noise |
 | Clock: set, kept over power-off | ✅ k9 | unset clock now starts 2027-01-01 (🧪 k10) |
 | USB mass storage | ✅ k9 | reads 8-10 MB/s from the player |
-| USB writes to the player | ⚠️ k11 | 4.3 MB/s (a checked 256 MiB file), against 5-5.5 on k8. k11's timing: the card write is the slow side, plus ~1 ms between 16 KiB pieces; OUT DMA wouldn't help and stays off |
+| USB writes to the player | ⚠️ k11 | 4.3 MB/s (a checked 256 MiB file), against 5-5.5 on k8. k11's timing: the card write is the slow side, plus ~1 ms between 16 KiB pieces; OUT DMA wouldn't help and stays off. Plan: `docs/ts17/usb-performance.md` |
 | USB transfer stats (System > Debug, last item) | ✅ k11 | USB receive against card write timing; play/pause clears; kept until power off |
 | USB RAM test image (not a build: test only) | ✅ k11 | 1 MiB RAM disk instead of the card, card writes dropped, OUT DMA modes picked by `tools/ts17/usbramtest.cs`; reproduced the OUT DMA fault without the card (2026-12-18) |
 | USB screen: play/pause 3 s = charge only, on/off 3 s = download mode | ✅ k5-k9 | |

@@ -231,4 +231,5 @@ What it shows:
   isn't measured. The gap is about what writes lost between k8 (5-5.5
   MB/s) and now.
 - Verdict: the gains are on the card side and in the ~1 ms between
-  pieces, not in USB DMA.
+  pieces, not in USB DMA. The plan from here:
+  [usb-performance.md](usb-performance.md).
