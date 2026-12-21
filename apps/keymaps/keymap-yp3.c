@@ -4,9 +4,9 @@
  * main action, hold Select the screen's menu, hold Up a second action where
  * Up does not scroll, Up+Left home (main menu, or cancel on prompts), hold
  * Left back where Left already acts.
- * The TS17 uses this keymap too; its volume keys (BUTTON_VOL_UP/DOWN) change
- * the volume in lists, Now Playing and FM radio, and a tap of on/off stands
- * in for Up+Left. */
+ * The TS17 and the YP3-V use it too: their volume keys (BUTTON_VOL_UP/DOWN)
+ * change the volume in lists, Now Playing and FM radio, and a tap of their
+ * on/off key (BUTTON_POWER) is Home as well. */
 #include "config.h"
 #include "action.h"
 #include "button.h"
@@ -14,10 +14,12 @@
 #include "board-yp3.h"
 #endif
 
-#ifdef TS17_LARK
-/* The TS17's ring and centre share one ladder, which reads one key at a
- * time, so Up+Left can't be pressed: a tap of on/off does its job (held,
- * on/off still powers off). */
+#ifdef BUTTON_POWER
+/* A board with an on/off key of its own (the TS17, the YP3-V; the YP3's is
+ * its centre, Select): a tap does Up+Left's job, on release, so a hold
+ * never goes home first (held, on/off still powers off). The TS17 can't
+ * press Up+Left at all: its ring and centre share one ladder, which reads
+ * one key at a time. */
 #define ON_OFF_TAP(action) { action, BUTTON_POWER|BUTTON_REL, BUTTON_POWER },
 #else
 #define ON_OFF_TAP(action)
@@ -50,7 +52,8 @@ static const struct button_mapping lists[] = {
  * and held it repeats the volume. Select + Up goes back to the files and
  * Select + Down stops; a chord ends no tap or hold of Select, whose entries
  * need Select alone before. The TS17's ladder reads one key at a time, so it
- * has neither chord, and no Stop. */
+ * has neither chord, and no Stop. The YP3-V's Select and Up share a ladder
+ * too, so its Power key makes both chords (and a chord ends no tap of it). */
 static const struct button_mapping wps[] = {
     { ACTION_WPS_PLAY, BUTTON_SELECT|BUTTON_REL, BUTTON_SELECT },
     { ACTION_WPS_CONTEXT, BUTTON_SELECT|BUTTON_REPEAT, BUTTON_SELECT },
@@ -66,6 +69,10 @@ static const struct button_mapping wps[] = {
 #ifndef TS17_LARK
     { ACTION_WPS_BROWSE, BUTTON_SELECT|BUTTON_UP, BUTTON_NONE },
     { ACTION_WPS_STOP, BUTTON_SELECT|BUTTON_DOWN, BUTTON_NONE },
+#ifdef BUTTON_POWER
+    { ACTION_WPS_BROWSE, BUTTON_POWER|BUTTON_UP, BUTTON_NONE },
+    { ACTION_WPS_STOP, BUTTON_POWER|BUTTON_DOWN, BUTTON_NONE },
+#endif
 #endif
     { ACTION_WPS_VOLDOWN, BUTTON_DOWN, BUTTON_NONE },
     { ACTION_WPS_VOLDOWN, BUTTON_DOWN|BUTTON_REPEAT, BUTTON_NONE },
@@ -238,19 +245,38 @@ const char *key_text(enum key_text what)
         return "on/off (a short tap)";
     case KEY_TEXT_WELCOME:
         return "Home is a tap of the on/off button (held, it powers off).";
+    case KEY_TEXT_MENU:     /* its plugins have their own chords */
+        break;
     }
 #else
-    /* the YP3-S's Up + Right reaches us as Up + Left (button-yp3.c) */
+    /* the YP3-S's Up + Right reaches us as Up + Left (button-yp3.c); the
+     * YP3-V's Home is a tap of its Power key (ON_OFF_TAP), held 3 s it
+     * powers off (Up + Left works there too) */
     bool yp3s = yp3_board() == YP3_BOARD_YP3S;
     /* wps[]'s ACTION_WPS_BROWSE, in lines that fit 128 pixels */
-#define FILES_CHORD_TEXT "In Now Playing,\nSelect + Up goes back\nto your files."
+#define FILES_CHORD_TEXT(key) \
+    "In Now Playing,\n" key " + Up goes back\nto your files."
 
+    if (yp3_board() == YP3_BOARD_YP3V) {
+        switch (what) {
+        case KEY_TEXT_HOME:
+            return "Power (a short tap)";
+        case KEY_TEXT_WELCOME:
+            return "Home is a tap of the Power key (held, it powers off).\n"
+                   FILES_CHORD_TEXT("Power");
+        case KEY_TEXT_MENU:     /* button-yp3.c, while a plugin runs */
+            return "Vol+";
+        }
+        return "";
+    }
     switch (what) {
     case KEY_TEXT_HOME:
         return yp3s ? "Up + Right" : "Up + Left";
     case KEY_TEXT_WELCOME:
-        return yp3s ? "Home is Up + Right.\n" FILES_CHORD_TEXT
-                    : "Home is Up + Left.\n" FILES_CHORD_TEXT;
+        return yp3s ? "Home is Up + Right.\n" FILES_CHORD_TEXT("Select")
+                    : "Home is Up + Left.\n" FILES_CHORD_TEXT("Select");
+    case KEY_TEXT_MENU:
+        break;
     }
 #endif
     return "";

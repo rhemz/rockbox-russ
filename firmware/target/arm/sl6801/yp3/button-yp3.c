@@ -1,7 +1,9 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 /* Buttons: Up/Down on the ADC ladder, Left/Right on GPIO3.12 (probed with
  * two pin configurations), centre key via a PMU event signalled on GPIO2.2
- * (IRQ3). The scan runs from the kernel tick, one bounded phase per tick. */
+ * (IRQ3). The YP3-V: Up, centre and the volume keys on channel 1, Down,
+ * Left and Right on channel 0, the PMU key its side Power. The scan runs
+ * from the kernel tick, one bounded phase per tick. */
 #include <stdbool.h>
 #include <stdint.h>
 
@@ -20,7 +22,7 @@
 
 #define SETTLE_TICKS      1000u   /* 1 ms of the 1 MHz counter */
 
-/* Key ladder on ADC channel 1 (12-bit sample; idle reads high): a sample
+/* A key ladder on an ADC channel (12-bit sample; idle reads high): a sample
  * below `below` and at or above the previous band's gives `buttons`. */
 struct ladder_band {
     uint16_t below;
@@ -50,6 +52,17 @@ static const struct ladder_band ladder_yp3a[] = {
     {0x050, BUTTON_RIGHT}, {0x250, 0}, {0x330, BUTTON_UP | BUTTON_LEFT},
     {0x410, BUTTON_LEFT}, {0x6a0, 0}, {0x860, BUTTON_UP}, {0x900, 0},
     {0xb10, BUTTON_DOWN},
+};
+/* YP3-V, stock firmware's bands (F-0258; measured: Vol+ 0x032, Vol- 0x404,
+ * Up 0x9a9, centre 0xd5d, idle 0xfff). Its Down, Left and Right are on
+ * channel 0 (not measured). Up+Left is a real chord here: two ladders. */
+static const struct ladder_band ladder_yp3v[] = {
+    {0x300, BUTTON_VOL_UP}, {0x890, BUTTON_VOL_DOWN}, {0xc00, BUTTON_UP},
+    {0xf50, BUTTON_SELECT},
+};
+static const struct ladder_band ladder_yp3v_ch0[] = {
+    {0x590, BUTTON_DOWN}, {0x690, 0}, {0x900, BUTTON_RIGHT},
+    {0xc90, BUTTON_LEFT},
 };
 
 /* Left/Right on GPIO3.12 (YP3 only): */
@@ -109,6 +122,10 @@ KEYS_ICODE static uint32_t ladder_decode(uint32_t raw)
     switch (yp3_board()) {
     case YP3_BOARD_YP3S: return ladder_band_buttons(raw, LADDER(ladder_yp3s));
     case YP3_BOARD_YP3A: return ladder_band_buttons(raw, LADDER(ladder_yp3a));
+    case YP3_BOARD_YP3V:
+        return ladder_band_buttons(raw, LADDER(ladder_yp3v)) |
+               ladder_band_buttons(REG(ADC_KEY2_SAMPLE) & 0xfffu,
+                                   LADDER(ladder_yp3v_ch0));
     default:             return ladder_band_buttons(raw, LADDER(ladder_yp3));
     }
 }
@@ -232,6 +249,8 @@ static int event_advance(void)
  * and the key level from the power status. */
 static void center_decode(void)
 {
+    /* The YP3-V's PMU key is a side Power key: its centre is on the ladder */
+    int pmu_key = yp3_board() == YP3_BOARD_YP3V ? BUTTON_POWER : BUTTON_SELECT;
     uint8_t keys = event_values[EVENT_KEYS];
     yp3_pmu_events30 |= event_values[EVENT_CHARGER];
 #ifdef YP3_DEV
@@ -250,12 +269,12 @@ static void center_decode(void)
         /* A tap shorter than one read: report it down for two ticks
          * (button_read() takes a state only when two ticks in a row return
          * it), or the button tick never sees it (a "dead" Select). */
-        center_buttons = BUTTON_SELECT;
+        center_buttons = pmu_key;
         center_tap = CENTER_TAP_TICKS;
     } else if (keys & PMU31_KEY_RELEASE) {
         center_buttons = 0;
     } else if (keys & PMU31_KEY_PRESS) {
-        center_buttons = BUTTON_SELECT;
+        center_buttons = pmu_key;
     } else if (center_buttons && !center_tap &&
                !(event_status & PMU2A_KEY_DOWN)) {
         center_buttons = 0;     /* up, with no release latched */
@@ -269,10 +288,15 @@ static void center_decode(void)
  * default_event_handler() in the UI thread. Off while a plugin runs. */
 #define POWER_HOLD_TICKS  (3 * HZ)
 static bool power_hold_enabled = true;
+static bool in_plugin;      /* plugin.c: the hold is off while one runs */
 
 void button_set_power_hold(bool enable)
 {
-    power_hold_enabled = enable;
+    in_plugin = !enable;
+    /* The YP3-V's PMU key is a side Power key no game holds: its hold stays
+     * on in plugins, a way out of those whose exit chord (Select+Up) its
+     * keys can't press, Select and Up sharing one ladder there */
+    power_hold_enabled = enable || yp3_board() == YP3_BOARD_YP3V;
 }
 
 /* Called from button_read_device() on the tick: service a PMU key event
@@ -438,7 +462,7 @@ KEYS_ICODE static void scan_tick(void)
     switch (scan_phase) {
     case 0:
         ladder_buttons = ladder_decode(REG(ADC_KEY_SAMPLE));
-        if (yp3_board_switch()) {       /* no keys on GPIO3.12 */
+        if (yp3_board() != YP3_BOARD_YP3) {     /* no keys on GPIO3.12 */
             finish_scan();
             break;
         }
@@ -521,9 +545,12 @@ KEYS_ICODE int button_read_device(void)
             dev_log("keys: no scan for 2 s (ready %d adc %d phase %d)",
                         buttons_ready, yp3_adc_ready(), scan_phase);
     }
-    return (int)(published_buttons | center_buttons) | dev_held_buttons();
+    int btn = (int)(published_buttons | center_buttons) | dev_held_buttons();
 #else
-    return (int)(published_buttons | center_buttons);
+    int btn = (int)(published_buttons | center_buttons);
 #endif
+    if (in_plugin && yp3_board() == YP3_BOARD_YP3V)
+        btn = yp3_plugin_keys(btn);
+    return btn;
 }
 

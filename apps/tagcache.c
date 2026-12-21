@@ -81,6 +81,7 @@
 #include "splash.h"
 #include "action.h"
 #include "audio.h"
+#include "devlog.h"
 #endif
 #include "core_alloc.h"
 #include "crc32.h"
@@ -100,6 +101,13 @@
 #else/*!defined(PLUGIN)*/
 #define USR_CANCEL (tc_stat.commit_delayed == true)
 #endif /*!defined(PLUGIN)*/
+
+/* the commit's sizes and failures, in a dev build's log */
+#if defined(TAGCACHE_LOWMEM) && !defined(PLUGIN)
+#define tc_devlog(...) dev_log(__VA_ARGS__)
+#else
+#define tc_devlog(...) do { } while (0)
+#endif
 /*
  * Define this to support non-native endian tagcache files.
  * Databases are always written in native endian so this is
@@ -2971,6 +2979,23 @@ static int build_index(int index_type, struct tagcache_header *h, int tmpfd)
      */
     lookup = (struct tempbuf_searchidx **)&tempbuf[tempbuf_pos];
     tempbuf_pos += lookup_buffer_depth * sizeof(void **);
+#ifdef TAGCACHE_LOWMEM
+    /* With many entries the index and lookup arrays alone outgrow a small
+     * tempbuf: check before clearing the lookup, which would write past
+     * the buffer's end (the check below comes too late for that) */
+    if ((long)tempbuf_pos + 8 + TAGFILE_ENTRY_AVG_LENGTH * commit_entry_count
+        > (long)tempbuf_size)
+    {
+        logf("Buffer way too small!");
+        tc_devlog("db commit: tag %d: %ld entries need %ld B, tempbuf %ld B",
+                  index_type, commit_entry_count,
+                  (long)(tempbuf_pos + 8 +
+                         TAGFILE_ENTRY_AVG_LENGTH * commit_entry_count),
+                  (long)tempbuf_size);
+        close(fd);
+        return 0;
+    }
+#endif
     memset(lookup, 0, lookup_buffer_depth * sizeof(void **));
 
     /* And calculate the remaining data space used mainly for storing
@@ -3181,6 +3206,9 @@ static int build_index(int index_type, struct tagcache_header *h, int tmpfd)
                 if (error)
                 {
                     logf("insert error");
+                    tc_devlog("db commit: tag %d: tempbuf %ld B full at "
+                            "entry %d of %ld", index_type,
+                            (long)tempbuf_size, i, (long)h->entry_count);
                     goto error_exit;
                 }
             }
@@ -3202,7 +3230,15 @@ static int build_index(int index_type, struct tagcache_header *h, int tmpfd)
 
         i = tempbuf_sort(fd);
         if (i < 0)
+        {
+#ifdef TAGCACHE_LOWMEM
+            /* the tag file was truncated above: this tag failed */
+            tc_devlog("db commit: tag %d: sort out of tempbuf (%ld B)",
+                    index_type, (long)tempbuf_size);
+            error = true;
+#endif
             goto error_exit;
+        }
         logf("sorted %d tags", i);
 
         /**
@@ -3389,6 +3425,62 @@ static int build_index(int index_type, struct tagcache_header *h, int tmpfd)
     return 1;
 }
 
+#ifdef TAGCACHE_LOWMEM
+/* How many of the temp file's entries (header H) one commit with this
+ * tempbuf takes, and in *OLD_OUT the entries the database already holds.
+ * build_index() holds a sorted tag's every entry at once: an index and
+ * lookup slot each (old entries too), the title's string, and
+ * lookup slots for the old tag file's data; every tag checks a 16-byte
+ * reserve per entry first. The unique tags' strings, mostly shared, get the
+ * 1/16 kept spare. Reads the entries' headers only. */
+static long commit_fits(int tmpfd, const struct tagcache_header *h, long *old_out)
+{
+    struct master_header tcmh;
+    struct tagcache_header tch;
+    long old = 0, title_old = 0, name_old = 0, strings = 0, n;
+    int fd = open_master_fd(&tcmh, false);
+    if (fd >= 0)
+    {
+        old = tcmh.tch.entry_count;
+        close(fd);
+        if ((fd = open_tag_fd(&tch, tag_title, false)) >= 0)
+        {
+            title_old = tch.datasize;
+            close(fd);
+        }
+        if ((fd = open_tag_fd(&tch, tag_filename, false)) >= 0)
+        {
+            name_old = tch.datasize;
+            close(fd);
+        }
+    }
+    *old_out = old;
+    const long per = sizeof(struct tempbuf_searchidx) + sizeof(void *);
+    const long budget = tempbuf_size - tempbuf_size / 16 - 8 - 4;
+    lseek(tmpfd, sizeof(struct tagcache_header), SEEK_SET);
+    for (n = 0; n < h->entry_count; n++)
+    {
+        struct temp_file_entry entry;
+        if (read(tmpfd, &entry, sizeof entry) != sizeof entry)
+            break;
+        long cec = old + n + 2;     /* build_index's count, with this one */
+        strings += entry.tag_length[tag_title] + 1 + 4;   /* + its CRC */
+        long title = per * cec + sizeof(void *) *
+                     (1 + title_old / TAGFILE_ENTRY_CHUNK_LENGTH) +
+                     title_old + strings;
+        long reserve = (per + TAGFILE_ENTRY_AVG_LENGTH) * cec +
+                       sizeof(void *) *
+                       (1 + MAX(title_old, name_old) / TAGFILE_ENTRY_CHUNK_LENGTH);
+        long shared = (per + sizeof(struct tempbuf_id_list)) * cec;
+        if (MAX(title, MAX(reserve, shared)) > budget)
+            break;
+        lseek(tmpfd, entry.data_length, SEEK_CUR);
+        do_timed_yield();
+    }
+    return n;
+}
+#endif
+
 static bool commit(void)
 {
     struct tagcache_header tch;
@@ -3512,6 +3604,30 @@ static bool commit(void)
     }
 
     logf("commit %" PRId32 " entries...", tch.entry_count);
+    tc_devlog("db commit: %ld new entries, tempbuf %ld B",
+            (long)tch.entry_count, (long)tempbuf_size);
+#ifdef TAGCACHE_LOWMEM
+    /* Past the RAM's limit, commit the entries that fit (the scan's first)
+     * instead of failing at every boot; the build says how many */
+    long old, fit = commit_fits(tmpfd, &tch, &old);
+    /* what the build shows counts the whole database, old entries too: an
+     * update over a full one says "N of M", not "0 of the new ones" */
+    tc_stat.commit_found = old + tch.entry_count;
+    tc_stat.commit_kept = old + fit;
+    if (fit < tch.entry_count)
+        tc_devlog("db commit: %ld of %ld new entries fit (%ld held)", fit,
+                  (long)tch.entry_count, old);
+    bool none_fit = fit == 0 && tch.entry_count > 0;
+    tch.entry_count = fit;
+    if (none_fit)
+    {
+        /* nothing more fits: the database stays as it is */
+        close(tmpfd);
+        remove_db_file(TAGCACHE_FILE_TEMP);
+        rc = true;
+        goto commit_error;
+    }
+#endif
 
     /* Mark DB dirty so it will stay disabled if commit fails. */
     current_tcmh.dirty = true;
@@ -3535,6 +3651,7 @@ static bool commit(void)
         {
             close(tmpfd);
             logf("tagcache failed init");
+            tc_devlog("db commit: failed at tag %d (%d)", i, ret);
             if (ret == 0)
                 tc_stat.commit_delayed = true;
 
@@ -3576,6 +3693,7 @@ static bool commit(void)
         close(masterfd);
 
         logf("tagcache committed");
+        tc_devlog("db commit: done, %ld entries", (long)tcmh.tch.entry_count);
         tagcache_commit_finalize();
 
 #if defined(HAVE_TC_RAMCACHE)
@@ -5680,6 +5798,7 @@ void tagcache_build_now(bool rebuild)
 
     build_now_busy = true;
     scan_cancelled = false;
+    tc_stat.commit_found = tc_stat.commit_kept = 0;
     audio_stop();
     unsigned int done = builds_done;
     if (rebuild)
@@ -5706,6 +5825,9 @@ void tagcache_build_now(bool rebuild)
         else
             default_event_handler(action);
     }
+    if (tc_stat.commit_kept < tc_stat.commit_found)
+        splashf(HZ*4, str(LANG_DATABASE_FULL), tc_stat.commit_kept,
+                tc_stat.commit_found);
     build_now_busy = false;
 }
 #endif /* TAGCACHE_LOWMEM */
