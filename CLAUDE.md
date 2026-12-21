@@ -5,7 +5,7 @@ This is the owner's fork of jaydens-tasty-slop/rockbox (remote `upstream`;
 owner likes it", for the TS17 for now: upstream's TS17 port plus the
 features and preferences from the owner's own independent port (k1-k8),
 merged on 2026-12-18. Read `docs/ts17/integration.md` (what came from
-where), `docs/ts17/test-plan-k10.md` (current build) and
+where), `docs/ts17/test-plan-k12.md` (current build) and
 `docs/ts17/upstream-suggestions.md`. Upstream's `AGENTS.md` describes its
 own process; see "Upstream" below for how it applies here.
 

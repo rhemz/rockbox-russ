@@ -97,7 +97,9 @@ one.
      reworking that logic.
    - He asked for PR descriptions written by people.
 
-   The fork keeps `TAGCACHE_LOWMEM`: the owner tested it and prefers it.
+   The fork kept `TAGCACHE_LOWMEM` through k11. From k12 (2026-12-21)
+   it doesn't either: the owner prefers the full database's features to
+   building it without a reboot. Nothing left to send here.
 
 ## Hardware facts (for upstream's analyst and fact gate)
 
