@@ -27,6 +27,12 @@ This plan also carries **every k10 check that was never ticked**, and the
 open items from the agenda that can be checked on this build. Tick what you
 can; skip what you can't; tell Claude what you saw.
 
+Every path starts at the **main menu** (Files, Database, Now Playing or
+Resume Playback, Settings, FM Radio, Playlists, Plugins, System,
+Shortcuts): hold previous in any list, or tap M on Now Playing. Labels
+are as the player shows them in English (US); checked against the code
+on 2026-12-21.
+
 Images (built from branch `k12-upstream-sync`, 2026-12-21):
 
 | | |
@@ -98,51 +104,86 @@ not change this. Harmless either way.
    within about 2 s, and keep holding Back about 5 s more.
 - [ ] Screen stays dark (download mode): tell Claude, who starts the
       player again from the PC (`lark.exe boot`).
-- [ ] Or Rockbox starts as normal (the USB screen): as before, nothing to
-      do.
+- [x] Or Rockbox starts as normal (the USB screen): as before, nothing to
+      do. **2026-12-21: still no download mode with Back; you don't need
+      it (on/off 3 s on the USB screen does it). Noted, not pursued.**
 
 ### 2.3 Random Folder Advance
 
-Plugins > Applications > **random_folder_advance_config**:
+What it is: a plugin that keeps a list of every folder on the card
+(`/.rockbox/folder_advance_list.dat`). With the list you can play all
+your music **folder by folder in a random folder order** (each folder's
+tracks stay in their own order: albums play whole, the album order is
+shuffled), or let playback jump to a random folder when a folder ends.
+The scan lists every folder but `/.rockbox`, music or not (the
+`.rockbox-before-<date>` backups too); folders without music add nothing
+when played. To list only your music, put a text file
+`/.rockbox/folder_advance_dir.txt` on the card with the one line `/Music`
+(a line `-/Some/Folder` leaves that folder out), then Scan Folders again.
+
+Main menu > Plugins > Applications > **random_folder_advance_config**
+(its menu: Play Shuffled, Scan Folders, Edit, Export to Text File, Import
+from Text File, Quit):
 
 - [ ] **Scan Folders**: it ends with "Done: N folders" (or "N folders, M
       not scanned (too deep)"). Note N.
-- [ ] **Play Shuffled**: Now Playing starts with the folders in a random
-      order. If the list is too long, it says "Too many folders: N (room
-      for M)" instead of crashing. Note which.
+- [ ] **Play Shuffled**: it replaces the current playlist (if you changed
+      that playlist, it may ask first: play/pause is Yes). Now Playing
+      starts with the folders in a random order. If the list is
+      too long, it says "Too many folders: N (room for M)" instead of
+      crashing. Note which.
 - [ ] **Edit**: the folder list opens, or "Too many folders: N (room for
-      M)". Leave with Back (at "Save Changes?" pick Ignore Changes).
-- [ ] **Export to Text File**: "Done".
-- [ ] (Optional) Settings > Playback Settings > **Auto-Change Directory**:
-      Random. At the end of a folder, playback moves on to a random folder
-      from the list. Set it back if you don't want it.
+      M)". **Leave with previous** (tapped). Don't press play/pause or
+      next on a folder: that takes it off the list. If it asks "Save
+      Changes?", pick Ignore Changes.
+- [ ] **Export to Text File**: "Done" (it writes
+      `/.rockbox/folder_advance_list.txt`, the list as text).
+- [ ] (Optional) Main menu > Settings > Playback Settings >
+      **Auto-Change Directory**: Random. At the end of a folder, playback
+      moves on to a random folder from the list. Set it back to No if you
+      don't want it.
 
 ## 3. The full database
 
 Your card's database from k11 carries over (same format). Build it again
 anyway, to test this mode's path.
 
-- [ ] Settings > General Settings > Database > **Initialize Now**: it says
-      "Updating in background", and the menus stay usable while it scans.
-      The scan also walks `/.rockbox` now (slower than on k10-k11).
+The database's own menu is **Main menu > Settings > General Settings >
+Database**: Auto Update, Initialize Now, Update Now, Gather Runtime Data,
+Export Modifications, Import Modifications, Select directories to scan. A
+shortcut to the same menu: in the main menu, highlight **Database** and
+**hold play/pause**. **Initialize Now** builds it from nothing; **Update
+Now** only adds new and changed files and drops removed ones.
+
+- [ ] Main menu > Settings > General Settings > Database > **Initialize
+      Now**: it says "Updating in background", and the menus stay usable
+      while it scans. The scan also walks `/.rockbox` now (slower than on
+      k10-k11).
 - [ ] Main menu > **Database**: while it builds it shows "Building
-      database... N found", then **"Please reboot to enable"**. Reboot
+      database... N found (OFF to return)" (tap on/off or previous to go
+      back; the build goes on), then **"Please reboot to enable"**. Reboot
       (hold on/off 2 s, then on). Note how long the scan took.
-- [ ] After the reboot, Main menu > **Database** shows "Committing
-      database" for a while (or nothing, if it's done), then the browser.
-      Artist, Album, Genre etc. list your music, and a track plays.
-- [ ] **PictureFlow from the database**: Database > Album > highlight an
-      album > **hold play/pause** (Context Menu) > **PictureFlow**: it opens
-      at that album. (Also from Plugins > Demos > pictureflow.)
-- [ ] **Automatic Resume**: Settings > General Settings > **Automatic
-      Resume** > Automatic Resume: Yes. Play a long track for a minute,
-      skip to the next track, then at once press previous (within 3 s, or
-      previous restarts the new track): the first track continues where
-      you left it, not from the start.
-- [ ] Settings > General Settings > Database > **Export Modifications**
-      and **Import Modifications** are there and finish without an error.
-- [ ] (Optional) Copy a new album to the card, then Database > **Update
-      Now**, reboot when asked: the album shows up.
+- [ ] At the start after that reboot, a question **"Database is not
+      ready / Update Now"** counts down 5 s: press **play/pause** (Yes) or
+      just wait. Any other key is No and leaves the database unbuilt until
+      the next start. Then "Committing database [n/m]" for a while.
+- [ ] Main menu > **Database** opens the browser: Artist, Album, Genre
+      etc. list your music, and a track plays.
+- [ ] **PictureFlow from the database**: Main menu > Database > Album >
+      highlight an album > **hold play/pause** (Context Menu) >
+      **PictureFlow**: it opens at that album. (Also Main menu > Plugins >
+      Demos > pictureflow.)
+- [ ] **Automatic Resume**: Main menu > Settings > General Settings >
+      **Automatic Resume** > Automatic Resume: Yes. Play a long track for a
+      minute, skip to the next track, then at once press previous (within
+      3 s, or previous restarts the new track): the first track continues
+      where you left it, not from the start.
+- [ ] Main menu > Settings > General Settings > Database > **Export
+      Modifications** and **Import Modifications** finish without an
+      error.
+- [ ] (Optional) Copy a new album to the card, then Main menu > Settings >
+      General Settings > Database > **Update Now**; reboot when it says,
+      and answer the question at the start as above: the album shows up.
 
 ## 4. k10's checks never ticked
 
@@ -231,7 +272,9 @@ since k10; k12 is the first build these get recorded on.
       **Disconnect** brings it back to the wired output. Note anything
       odd (drop-outs, pops, battery level shown).
 - [ ] **Clock drift**: Settings > Time & Date > Set Time/Date shows the
-      player's time (Back leaves without changing it). Note the difference
+      player's time. **Leave with on/off tapped** (or hold previous): that
+      changes nothing. Back would lower the highlighted number, and
+      play/pause saves what is shown. Note the difference
       to your phone today, and again in 3 days or more.
 - [ ] (Optional, long) **Battery runtime**: from a full charge, play music
       until the player turns itself off. Note the hours.
@@ -315,4 +358,14 @@ backdrop.
 
 ### Checks
 
-(to fill in)
+- 2.2 Back at power-on (2026-12-21): **Rockbox started as normal, no
+  download mode**, as on k9-k11. Upstream's ladder fix didn't change it.
+  The owner doesn't need it (on/off 3 s on the USB screen works); noted,
+  not pursued.
+- Plan corrected the same day, before the checks: two key instructions
+  were wrong for this keymap (Random Folder Advance's Edit list and the
+  clock screen are left with previous or on/off, not Back, which moves
+  down or lowers a number), and the database step after the reboot now
+  names the 5 s "Database is not ready / Update Now" question.
+
+(the rest to fill in)
