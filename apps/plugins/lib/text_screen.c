@@ -19,6 +19,7 @@
  ****************************************************************************/
 #include "plugin.h"
 #include "lib/display_text.h"
+#include "lib/key_words.h"
 #include "lib/text_screen.h"
 
 #if CONFIG_KEYPAD == TS28_PAD
@@ -29,8 +30,9 @@
 #define TEXT_SCREEN_WORDS 128
 #else
 #define TEXT_SCREEN_FONT  FONT_SYSFIXED  /* a full screen of text fits */
-#define TEXT_SCREEN_CHARS 256
-#define TEXT_SCREEN_WORDS 64
+/* a screenful: the YP3-V's welcome is ~260 characters in ~60 words */
+#define TEXT_SCREEN_CHARS 320
+#define TEXT_SCREEN_WORDS 80
 #endif
 
 /* Draws TEXT; with WAIT_ANY, waits for a key. True if USB was connected */
@@ -43,7 +45,8 @@ static bool show(const char *text, bool wait_any)
     char *p = buf;
     bool usb;
 
-    rb->strlcpy(buf, text, sizeof(buf));
+    if (menu_key_words(text, buf, sizeof(buf)) != buf)
+        rb->strlcpy(buf, text, sizeof(buf));
     while (*p && n < TEXT_SCREEN_WORDS) {
         if (*p == ' ') {
             *p++ = '\0';
@@ -78,7 +81,7 @@ bool text_screen(const char *text)
     return drain(show(text, true));
 }
 
-enum text_screen_result text_screen_keys(const char *text, int keys,
+enum text_screen_result text_screen_keys(const char *text, int keys, int alt,
                                         int timeout)
 {
     long end = *rb->current_tick + timeout;
@@ -92,7 +95,8 @@ enum text_screen_result text_screen_keys(const char *text, int keys,
         if (rb->default_event_handler(button) == SYS_USB_CONNECTED)
             res = TEXT_SCREEN_USB;
         else if (button != BUTTON_NONE && !IS_SYSEVENT(button)
-                 && !(button & BUTTON_REL) && (button & keys) == keys)
+                 && !(button & (BUTTON_REL | BUTTON_MULTIMEDIA))
+                 && ((button & keys) == keys || (button & alt)))
             res = TEXT_SCREEN_KEYS;
     }
     drain(res == TEXT_SCREEN_USB);

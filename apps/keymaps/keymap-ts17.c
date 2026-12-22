@@ -272,6 +272,8 @@ const char *key_text(enum key_text what)
         return "Main menu: hold previous,\n"
                "or tap M in Now Playing.\n"
                "Tap on/off for Now Playing.";
+    case KEY_TEXT_MENU:     /* plugins' Select + Up is pressed as it is */
+        break;
     }
     return "";
 }
