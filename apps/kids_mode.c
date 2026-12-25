@@ -506,7 +506,7 @@ int kids_filter_action(int context, int action)
 
     /* A locked player's actions. Not here: context menus, the
      * quickscreen, hotkeys, track info, pitch, the playlist view,
-     * bookmarks, A-B, the radio's menu and recording, the keyboard. */
+     * bookmarks, A-B, the radio's menu and recording. */
     switch (action) {
     case ACTION_NONE:
     case ACTION_UNKNOWN:
@@ -562,6 +562,19 @@ int kids_filter_action(int context, int action)
     case ACTION_SETTINGS_DEC:
     case ACTION_SETTINGS_DECREPEAT:
     case ACTION_YESNO_ACCEPT:
+    /* the keyboard: nothing in the kids' menus opens it, but an allowed
+     * plugin may, and a keyboard with no keys could not be left */
+    case ACTION_KBD_LEFT:
+    case ACTION_KBD_RIGHT:
+    case ACTION_KBD_CURSOR_LEFT:
+    case ACTION_KBD_CURSOR_RIGHT:
+    case ACTION_KBD_SELECT:
+    case ACTION_KBD_PAGE_FLIP:
+    case ACTION_KBD_DONE:
+    case ACTION_KBD_ABORT:
+    case ACTION_KBD_BACKSPACE:
+    case ACTION_KBD_UP:
+    case ACTION_KBD_DOWN:
         return action;
     case ACTION_STD_MENU: {
         /* the main menu from a list; on the radio and the recording

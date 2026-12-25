@@ -120,6 +120,9 @@ Then (MSYS2 bash, from the repo):
   spoken by Kokoro (neural, local; `tools/ts17/voice/get-kokoro.sh` once
   fetches it into `rea\tools`), each language in the owner's chosen voice
   (make-voice.sh's defaults); about 5 min per language.
+  From a worktree under `.claude/worktrees`, add
+  `TOOLS=/c/Users/russ/Documents/Projects/rea/tools`: the voice scripts
+  look for `../rea/tools` beside the repo, which a worktree is not.
 - card tar: `bash tools/ts17/fulltar.sh $B` (`make fulltar` stops at the
   C++ games GCC 15 can't build).
 - card folder: `bash tools/ts17/stagecard.sh $B <new folder>`.

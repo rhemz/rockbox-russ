@@ -29,7 +29,7 @@ Every path starts at the main menu of a player that is not locked.
 | To | Do |
 |---|---|
 | Make this a kid's player | Settings > Kids Mode > **Turn On Kids Mode**. The first time it asks for a new PIN twice, then restarts, locked. |
-| Open a parent session | Hold **Vol+ and play/pause together for 2 s** on any menu, list, Now Playing, the radio or the recording screen (not inside a plugin). Enter the PIN. "Parent mode until power off" shows, and the main menu is the full one. |
+| Open a parent session | Hold **Vol+, then play/pause as well, both for 2 s** on any menu, list, Now Playing, the radio or the recording screen (not inside a plugin). Vol+ first, so that play/pause held alone doesn't open a menu; the volume may rise a step meanwhile. Enter the PIN. "Parent mode until power off" shows, and the main menu is the full one. |
 | Lock again | Turn the player off and on, or Settings > Kids Mode > **Lock Now**, or the same 2 s hold. |
 | Change the PIN | Settings > Kids Mode > **Change PIN** |
 | See or shorten the plugin list | Settings > Kids Mode > **Allowed Plugins**. Play/pause on a plugin takes it off the list. |
@@ -89,6 +89,7 @@ Power off is the on/off key held 2 s, as always.
 | Bluetooth | Bluetooth on or off, status, Paired Devices (choosing one connects), Disconnect | Scan and Connect, Forget, Auto-Connect |
 | Plugins | one flat list of the allowed plugins; outside bedtime | Games, Applications, Demos; any other plugin, from anywhere (viewers, shortcuts, start screen) |
 | Dark screen | as on any player of this fork (first key lights it; media keys with a track loaded) | |
+| Keyboard | all its keys. Nothing in the kids' menus opens it; an allowed plugin may, and it must be possible to leave | |
 
 A plugin reads the keys itself, so inside an allowed plugin all its own
 keys work, and the PIN hold does not. A plugin's own menu follows the menu
