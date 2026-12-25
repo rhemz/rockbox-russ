@@ -60,6 +60,13 @@ the private backup repo `rea\rockbox-ts17` (the independent port at k8:
 
      The owner decides whether it goes. If not, don't list it and don't
      suggest it. Nothing is sent upstream without the owner's go.
+  4. Kids mode (owner, 2026-12-24): run the `kids-mode-check` skill
+     (`.claude/skills/kids-mode-check`; its script is `bash
+     tools/ts17/kids/check.sh`) on the change, and after every upstream
+     merge. A locked kid's player allows only what
+     `docs/ts17/kids-mode.md` lists. A new feature stays out of kids
+     mode until the owner says a kid may have it: ask, don't decide. Say
+     the result in the summary and the pull request.
 - Each pull request on this fork (rhemz/rockbox-russ) carries its
   summary and test notes, plus a line naming it an upstream candidate
   when it is one. Work goes on a branch, never on `master` (see "This
@@ -133,6 +140,11 @@ Record sectors written, the image's sha256 and the card counts in
 
 - The ELF starts with the stub's sector at 0x10000000; never flash it:
   `mkimage.sh` checks it equals the pinned stub and drops it.
+- A kid's player (kids mode on, `docs/ts17/kids-mode.md`) is charge-only
+  on USB while locked: for the card step of a flash, or to load music, the
+  owner opens a parent session first (Vol+ and play/pause held 2 s, then
+  the PIN) and replugs. Its settings are `kids_config.cfg`, not
+  `config.cfg`.
 - Release builds (`TS17_RECOVERY_WATCHDOG`, not dev) are failsafe: a crash
   or hang powers off; download mode only when asked.
 - Normal builds use `usb-drv-lark-dma.c`; dev builds (`TS17_DEV`) use
@@ -154,7 +166,8 @@ Record sectors written, the image's sha256 and the card counts in
 
 - Sync: `git fetch upstream && git merge upstream/master`; resolve, build,
   rebuild voice files if strings changed, migrate the card if the module ID
-  changed.
+  changed. Then the kids mode check ("With every change", 4): a merge can
+  drop a hook or add a key, menu or screen.
 - Keep shared-code changes behind TS17/feature defines where practical, no
   stock firmware addresses in code or comments, focused commits prefixed
   with the area (upstream's conventions), so merges stay easy.

@@ -15,11 +15,16 @@ General Rockbox information is in [docs/README](docs/README) and at
 [rockbox.org](https://www.rockbox.org). The rest of this page covers what
 is specific to this fork.
 
-**Current build: k12** (2026-12-21): k11 plus upstream up to
-2026-12-18 (jaydens-tasty-slop/rockbox `10c0a1e1eb`: the key ladder's pad
-set at every start, Random Folder Advance on big cards), and the full
-database again instead of the low-memory one (the owner's choice). Test
-plan and results, with every k10 check still open:
+**Current build: k13** (built 2026-12-24, not flashed yet): k12 plus
+**kids mode**, which locks a player to a short main menu and a few plugins
+until a parent enters a PIN. What it allows and how to use it:
+[docs/ts17/kids-mode.md](docs/ts17/kids-mode.md); test plan:
+[docs/ts17/test-plan-k13.md](docs/ts17/test-plan-k13.md). k12 (flashed
+2026-12-21) is k11 plus upstream up to 2026-12-18
+(jaydens-tasty-slop/rockbox `10c0a1e1eb`: the key ladder's pad set at
+every start, Random Folder Advance on big cards), and the full database
+again instead of the low-memory one (the owner's choice); its test plan,
+with every k10 check still open:
 [docs/ts17/test-plan-k12.md](docs/ts17/test-plan-k12.md). Earlier:
 [k11](docs/ts17/test-plan-k11.md) (USB write timing; the USB RAM test
 image for OUT DMA was a test only),
@@ -30,7 +35,7 @@ faster writes: [docs/ts17/usb-performance.md](docs/ts17/usb-performance.md).
 
 Legend:
 - ✅ tested OK on the owner's TS17 (build noted)
-- 🧪 in k10-k12, awaiting test
+- 🧪 in k10-k13, awaiting test
 - ⚠️ known problem
 - ⏸ deferred
 - ➖ not in this fork
@@ -59,6 +64,7 @@ Legend:
 | Database | 🧪 k12 | the full database, as upstream has it: Export/Import Modifications, Automatic Resume, PictureFlow from an album; after Initialize Now or Update Now it is ready after a reboot. k10-k11 had the low-memory mode (no reboot, fewer features; ✅ k10), dropped by the owner's choice 2026-12-21 |
 | Keys after a reset of the ladder's pad | 🧪 k12 | upstream's fix: Rockbox sets the always-on pad the key ladder needs at every start (only stock firmware did) |
 | Random Folder Advance on a big card | 🧪 k12 | upstream's fix: reads the folder list as it goes; says when it is too long to edit |
+| Kids mode | 🧪 k13 | Settings > Kids Mode. A kid's player: main menu of Files, Now Playing, Recording, FM Radio, Bluetooth, Plugins; no settings, context menus or quickscreen; six allowed plugins (a parent picks them); music files only; volume cap; no plugins at bedtime; charge-only USB; its own settings file. Vol+ and play/pause held 2 s, then a four-key PIN, gives a parent session until power off. [docs/ts17/kids-mode.md](docs/ts17/kids-mode.md) |
 | FM radio, RDS | ✅ k9 | upstream's |
 | FM auto-scan keeps the screen lit | 🧪 k10 | |
 | FM presets save | ⚠️ k9 | the save fails; k10 shows the error code |
@@ -94,6 +100,7 @@ Legend:
 | Defaults | volume -25 dB, voice menus on, cabbiev2 backdrop | -40 dB, voice menus off, no backdrop |
 | Theme Settings | browse for a backdrop with Show Files: All | Set As Backdrop picker |
 | Voice files | none shipped | made for the build's strings with Kokoro (neural, local) |
+| Kids mode | none | a player can be locked for a kid, with a parent PIN ([docs/ts17/kids-mode.md](docs/ts17/kids-mode.md)); off until turned on |
 
 ### Configuration (`firmware/export/config/ts17.h`)
 
@@ -109,6 +116,7 @@ Legend:
   - `KEYCLICK_NOT_ON_PLAYERS` and `KEYCLICK_LEVEL_PCT`
   - `USB_LEAVE_ON_EJECT`
   - `LARK_RTC_START_YEAR`
+  - `HAVE_KIDS_MODE`: kids mode (`apps/kids_mode.c`)
   - `TS17_USB_RAMTEST` (a build define, test image only): mass storage serves a RAM disk (`USB_USE_RAMDISK`, `USB_STORAGE_ALLOC_HARD`), card writes are dropped (reported done, never made), and USB OUT DMA runs in the modes the PC picks
   - `DEFAULT_TALK_MENU`, `DEFAULT_BACKDROP`, `DEFAULT_BL_FILTER_FFKP`, `LARK_VOLUME_DEFAULT`
 - **Normal builds:**
@@ -137,11 +145,12 @@ Legend:
 | `firmware/target/arm/tengsen/ts17/button-ts17.c` | headphone detect, USB-screen holds, power-on press guard |
 | `firmware/drivers/button.c` | When Not Playing filter; hook for media keys on a dark screen; dark on/off only lights the screen |
 | `firmware/usbstack/usb_storage.c` | optional leave-on-eject; the RAM disk's memory is now allocated (it overran the buffer before); RAM test hooks |
-| `firmware/usb.c` | `usb_power_only_now()` |
+| `firmware/usb.c` | `usb_power_only_now()`; `usb_charge_lock()`: charge only whatever the mode and the keys say (a locked kid's player) |
 | `firmware/common/fat.c` | `~n` for names cut to 8 characters; build date while the clock is unset |
 | `firmware/common/vuprintf.c` | `%n` on players under 8 MiB |
 | `firmware/font.c` | UI font pin on the Lark |
 | `apps/` | keymap, screen-off action, media-key map, keyclick filter, backdrop picker, settable defaults, FM scan backlight and save diagnostics, USB transfer stats screen |
+| `apps/kids_mode.c`, and hooks in `action.c`, `plugin.c`, `root_menu.c`, `menu.c`, `onplay.c`, `filetree.c`, `settings.c`, `main.c`, `menus/main_menu.c`, `menus/bluetooth_menu.c` | kids mode: the allowed actions, plugins and screens, the kids' main menu, the PIN, a kid's own settings files; each hook is one `HAVE_KIDS_MODE` block (`tools/ts17/kids/check.sh` checks they are all there) |
 | `tools/genlang` | the English id cache is keyed on the features |
 | build scripts | Windows (MSYS2) fixes; `tools/yp3/rocks.sh` reads CRLF lists |
 
@@ -182,6 +191,7 @@ stateDiagram-v2
     state USBPlug <<choice>>
     USBPlug --> MassStorage: USB Mode = Mass Storage (a held key swaps)
     USBPlug --> ChargeOnly: USB Mode = Charge Only (a held key swaps)
+    USBPlug --> ChargeOnly: a locked kid's player, always (kids mode)
 
     state "USB screen: the card is a drive on the PC" as MassStorage
     MassStorage --> Rockbox: unplug
@@ -194,6 +204,25 @@ stateDiagram-v2
 
     Rockbox --> Off: on/off held 2 s (settings and resume saved)
     Rockbox --> Off: crash or hang (release builds power off)
+```
+
+Kids mode (Settings > Kids Mode;
+[docs/ts17/kids-mode.md](docs/ts17/kids-mode.md)). A locked player keeps
+the keys above where its short list of screens has them; hold play/pause
+(context menu) and hold next (quickscreen) do nothing, and on Now Playing
+hold play/pause shows Shuffle and Repeat only.
+
+```mermaid
+stateDiagram-v2
+    direction LR
+    state "Normal player" as Normal
+    state "Kid's player, locked" as Locked
+    state "Parent session (everything, until power off)" as Parent
+    Normal --> Locked: Settings > Kids Mode > Turn On Kids Mode (new PIN, restarts)
+    Locked --> Parent: Vol+ and play/pause held 2 s, then the PIN
+    Parent --> Locked: off and on, Lock Now, or the same hold
+    Parent --> Normal: Settings > Kids Mode > Turn Off Kids Mode (restarts)
+    Locked --> Normal: kids/state.cfg deleted on the card (forgotten PIN)
 ```
 
 Details and the one-line recovery recipes:
