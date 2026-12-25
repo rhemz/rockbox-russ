@@ -269,4 +269,51 @@ Power:
 
 ## Results
 
-(none yet)
+### Flash (2026-12-25, 00:33-00:34)
+
+- Download mode found at 00:33:54. Before writing: chip 0x2351; cell
+  4168 mV, charger off.
+- `rockbox-ts17-russ-k13.bin`, 851,304 bytes at NOR 0x15000 (XIP
+  0x10001000): **208 of 208 sectors written and read back**, sha256
+  `8fcec431e4af2b3f53d04f4db2d40b6a104f43c1e92f52858f792d514bb11fc9`.
+- Watchdog reset; k13 booted at 00:34:09 and the card (E:) mounted at
+  00:34:13.
+
+### Card move (2026-12-25, 00:34-01:15): the card does not keep new data
+
+- The copy to a new `.rockbox` broke off after 16 s: the owner unplugged,
+  not knowing files were still being copied. The player then started
+  with a half-written folder and showed garbled text (a bad font file).
+- Replugged, Windows called the volume dirty ("full repair needed").
+  `chkdsk` (read-only) found unrecoverable folders in the new `.rockbox`,
+  and in two places the copy never touched: `Podcasts\Who Smarted` and
+  one licence folder of the old `.rockbox`. The owner: the damage first
+  appeared after a copy from macOS.
+- A second, complete copy (1258 files) passed `cardsync.js`'s own
+  read-back, yet read from the card itself (`cardverify.js`, past
+  Windows' cache) **1254 of 1258 files did not match**.
+- Test files: three written to newly allocated space all came back wrong;
+  four old files rewritten in place all came back right. So what fails is
+  data in the card's free space, not the write path as such, and not
+  kids mode. Cause open: the card (real capacity below what it reports?)
+  or the addressing of its upper part. About 17.5 GiB was in use.
+- Way around, with no new space taken (`cardinplace.js`): the old k12
+  folder was renamed back to `.rockbox` and its files rewritten to k13's
+  in place (605), 4 in the clusters of files from older folders, 649
+  already the same; `kids/` is an old `docs` folder renamed. **Direct
+  verify: 1258 of 1258 match.** Settings, resume point, playlist, clock
+  state and database are the owner's own, untouched.
+- Left on the card: `.rockbox-broken-20261225` and
+  `.rockbox-bad-20261225b` (the two failed copies), three
+  `kidstest-new-*.bin` test files, the older `.rockbox-before-*` folders
+  (one without its `docs`), and the damaged `Who Smarted`. Not repaired:
+  the file system is still marked dirty.
+- Saved on the PC (`rea\build\card-salvage-20261225`): the old k12
+  `.rockbox` whole, Recordings, and of Podcasts: LOL Storytime (372 of
+  372 files), Storyland (195 of 270), The Upside Down Story (0 of 126).
+  The backup read 9 MB/s, then under 1 MB/s, and was paused. Whether the
+  files it read from the card's upper part are sound is not known.
+- **Open, before anything else is written to this card:** every write to
+  new space may come back wrong, and may be what damaged the two older
+  folders. That includes the player's own writes (a settings save, kids
+  mode's `state.cfg`). Check the card in a reader, or use another card.
