@@ -40,6 +40,7 @@
 #include "playlist_viewer.h"
 #include "talk.h"
 #include "onplay.h"
+#include "kids_mode.h"
 #include "filetypes.h"
 #include "fileop.h"
 #include "open_plugin.h"
@@ -1650,6 +1651,12 @@ int hotkey_run_menu(intptr_t flag, bool execute, int current_action)
 int onplay(char* file, int attr, int from_context, bool hotkey, int customaction)
 {
     const struct menu_item_ex *menu;
+#ifdef HAVE_KIDS_MODE
+    /* a locked kid's player: shuffle and repeat on Now Playing, no
+     * context menu elsewhere */
+    if (kids_locked())
+        return kids_onplay(from_context);
+#endif
     onplay_result = ONPLAY_OK;
     ctx_current_playlist_insert = NULL;
     selected_file_set(from_context, NULL, attr);

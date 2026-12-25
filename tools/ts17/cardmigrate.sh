@@ -18,13 +18,16 @@ echo "$(date +%T) old folder kept as $OLD"
 mkdir "$CARD/.rockbox"
 node "$S/cardsync.js" "$SRC" "$CARD/.rockbox" | tail -3
 for f in config.cfg .resume.cfg .playlist_control rtc.dat most-recent.bmark \
+         kids_config.cfg .kids_resume.cfg \
          "$OLD"/database*.tcd "$OLD"/*.bmark; do
     f=${f#"$OLD"/}
     if [ -f "$OLD/$f" ] && [ ! -e "$CARD/.rockbox/$f" ]; then
         cp -p "$OLD/$f" "$CARD/.rockbox/$f"; echo "kept $f"
     fi
 done
-for d in fmpresets recpresets eqs playlist_catalog; do
+# kids: this player's kids mode state and plugin list (kids/state.cfg,
+# kids/plugins.txt); the golden files beside them come from the new build
+for d in fmpresets recpresets eqs playlist_catalog kids; do
     if [ -d "$OLD/$d" ] && [ -n "$(ls -A "$OLD/$d")" ]; then
         mkdir -p "$CARD/.rockbox/$d"
         cp -pn "$OLD/$d"/* "$CARD/.rockbox/$d/" 2>/dev/null || true

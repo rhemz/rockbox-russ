@@ -42,6 +42,9 @@
 /* key_text(): the keymap's words for Home, for the first-boot welcome and
  * plugins' start screens */
 #define HAVE_KEY_TEXT
+/* Kids mode (apps/kids_mode.c, docs/ts17/kids-mode.md): a player locked to
+ * a short main menu and a few plugins until a parent enters the PIN */
+#define HAVE_KIDS_MODE
 
 #define LCD_WIDTH       128     /* ST7735-type panel */
 #define LCD_HEIGHT      160

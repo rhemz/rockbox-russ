@@ -1,0 +1,13 @@
+# Kids mode: the golden plugin list (docs/ts17/kids-mode.md).
+# stagecard.sh puts this file on the card as /.rockbox/kids/plugins.default.
+# A kid's player uses it until Settings > Kids Mode changes its own list
+# (/.rockbox/kids/plugins.txt), and again after Reset Kids Mode to Defaults.
+# One plugin a line: its path under /.rockbox/rocks, without ".rock".
+# Kept by hand: copy a player's plugins.txt here when its list is the one
+# to keep. The player shows them in this order, 24 at most.
+games/2048
+apps/clock
+apps/stopwatch
+apps/countdown_timer
+apps/lamp
+demos/starfield
