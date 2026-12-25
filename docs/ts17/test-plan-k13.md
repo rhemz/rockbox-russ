@@ -110,7 +110,8 @@ Now Playing:
 
 - [ ] Play/pause, previous, next, held previous and next (seek), Vol+ and
       Vol- work. M goes to the main menu, Back to Files, hold Back stops.
-- [ ] Hold Vol+: the volume stops at **-25 dB**.
+- [ ] Hold Vol+: the volume stops at **-2 dB** (the player alone goes to
+      0).
 - [ ] Hold play/pause: a menu titled Playback Settings with **Shuffle**
       and **Repeat** only. Change Repeat, leave with previous: back on Now
       Playing, music still playing.
@@ -257,7 +258,9 @@ Power:
   migrated.
 - Card folder `rea\build\russ-ts17-k13-card\.rockbox`: 1258 files, k12's
   list plus `kids/default.cfg` and `kids/plugins.default`; 499 plugins,
-  44 codecs.
+  44 codecs. Its `kids/default.cfg` was replaced on 2026-12-25 for the
+  volume cap of -2 dB (the owner's choice; -25 before). The cap is a card
+  file, so the image is the same.
 - Voice files: made again for k13's strings with Kokoro (Nicole for US
   English, Isabella for English), no failed clips.
 - Not built with GCC 15, as before: 23 Arduboy games and Pokitto's pzero.

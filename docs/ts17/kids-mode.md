@@ -110,7 +110,8 @@ is left. Bedtime needs the clock; this fork's unset clock starts at
 ### Sound and power
 
 From the golden settings, changeable in a parent session: volume cap
--25 dB (Vol+ stops there), volume -40 dB at first start, idle power off
+-2 dB (Vol+ stops there; the TS17 is not loud, so the cap is near the top
+of its range, which ends at 0), volume -40 dB at first start, idle power off
 after 5 minutes, start at the main menu, shuffle off, repeat all.
 
 ### USB
