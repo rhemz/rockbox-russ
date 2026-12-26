@@ -238,6 +238,9 @@ void usb_set_mode(int mode);
 /* charge only until the cable comes out: the host loses the drive as for
  * an unplug and the card comes back (a target key on the USB screen) */
 void usb_power_only_now(void);
+/* charge only, whatever the USB mode and the keys held at plug-in say,
+ * until turned off again (a locked kid's player, apps/kids_mode.c) */
+void usb_charge_lock(bool on);
 #endif /* HAVE_USB_POWER */
 #ifdef HAVE_USBSTACK
 /* USB driver call this function to notify that a transfer has completed */

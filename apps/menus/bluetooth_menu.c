@@ -6,6 +6,7 @@
 #include "config.h"
 #include "action.h"
 #include "bluetooth.h"
+#include "kids_mode.h"
 #include "bluetooth_policy.h"
 #include "exported_menus.h"
 #include "lang.h"
@@ -86,6 +87,27 @@ static int needs_power(int action, const struct menu_item_ex *item,
     if (action == ACTION_REQUEST_MENUITEM && bt_status() == BT_STATUS_OFF)
         return ACTION_EXIT_MENUITEM;
     return action;
+}
+
+/* Hidden on a locked kid's player (kids_mode.c): pairing a new device and
+ * the settings are a parent's; a kid turns Bluetooth on and connects to a
+ * paired device */
+static int parent_only(int action, const struct menu_item_ex *item,
+                       struct gui_synclist *list)
+{
+    (void)item;
+    (void)list;
+    if (action == ACTION_REQUEST_MENUITEM && kids_locked())
+        return ACTION_EXIT_MENUITEM;
+    return action;
+}
+
+static int needs_power_parent(int action, const struct menu_item_ex *item,
+                              struct gui_synclist *list)
+{
+    if (action == ACTION_REQUEST_MENUITEM && kids_locked())
+        return ACTION_EXIT_MENUITEM;
+    return needs_power(action, item, list);
 }
 
 static int needs_device(int action, const struct menu_item_ex *item,
@@ -237,6 +259,10 @@ static int paired_devices(void)
         simplelist_show_list(&info);
         if (info.selection < 0)
             return 0;
+        if (kids_locked()) {    /* connect; Forget is a parent's */
+            connect_to(&l.dev[info.selection].addr);
+            return 0;
+        }
         switch (do_menu(&paired_actions, NULL, NULL, false)) {
         case PAIRED_CONNECT:
             connect_to(&l.dev[info.selection].addr);
@@ -272,12 +298,13 @@ MENUITEM_FUNCTION_DYNTEXT(bt_device_item, 0, status_nop, device_text,
 MENUITEM_FUNCTION_DYNTEXT(bt_battery_item, 0, status_nop, battery_text,
                           NULL, NULL, needs_battery, Icon_NOICON);
 MENUITEM_FUNCTION(bt_scan_item, 0, ID2P(LANG_BLUETOOTH_SCAN),
-                  scan_and_connect, needs_power, Icon_NOICON);
+                  scan_and_connect, needs_power_parent, Icon_NOICON);
 MENUITEM_FUNCTION(bt_paired_item, 0, ID2P(LANG_BLUETOOTH_PAIRED),
                   paired_devices, needs_power, Icon_NOICON);
 MENUITEM_FUNCTION(bt_disconnect_item, 0, ID2P(LANG_BLUETOOTH_DISCONNECT),
                   disconnect, needs_device, Icon_NOICON);
-MENUITEM_SETTING(bt_autoconnect_item, &global_settings.bt_autoconnect, NULL);
+MENUITEM_SETTING(bt_autoconnect_item, &global_settings.bt_autoconnect,
+                 parent_only);
 
 MAKE_MENU(bluetooth_menu, ID2P(LANG_BLUETOOTH), NULL, Icon_Menu_setting,
           &bt_power_item, &bt_status_item, &bt_device_item, &bt_battery_item,

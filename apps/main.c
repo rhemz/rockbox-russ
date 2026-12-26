@@ -49,6 +49,7 @@
 #include "backlight.h"
 #include "status.h"
 #include "debug_menu.h"
+#include "kids_mode.h"
 #include "font.h"
 #include "language.h"
 #include "wps.h"
@@ -753,6 +754,9 @@ static void init(void)
     pcm_init();
     dsp_init();
 
+#ifdef HAVE_KIDS_MODE
+    kids_init();    /* a kid's player has its own settings files */
+#endif
     CHART(">settings_load");
     settings_load();
     CHART("<settings_load");

@@ -48,6 +48,7 @@
 #include "menus/exported_menus.h"
 #include "string.h"
 #include "root_menu.h"
+#include "kids_mode.h"
 #include "audio.h"
 #include "viewport.h"
 #include "quickscreen.h"
@@ -447,6 +448,15 @@ int do_menu(const struct menu_item_ex *start_menu, int *start_selected,
     while (!done)
     {
         keyclick_set_callback(gui_synclist_keyclick_callback, &lists);
+#ifdef HAVE_KIDS_MODE
+        /* kids mode locked or unlocked: every menu ends, and the main
+         * menu is built again (root_menu.c) */
+        if (kids_menu_restart())
+        {
+            ret = GO_TO_ROOT;
+            break;
+        }
+#endif
 
         if (UNLIKELY(start_action != ACTION_ENTER_MENUITEM))
         {

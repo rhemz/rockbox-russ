@@ -20,6 +20,7 @@
 #define DIRFUNCTIONS_DEFINED
 #define FILEFUNCTIONS_DEFINED
 #include "plugin.h"
+#include "kids_mode.h"
 #include "open_plugin.h"
 #include <ctype.h>
 #include <string.h>
@@ -936,6 +937,11 @@ int plugin_load(const char* plugin, const void* parameter)
 
     if (!plugin)
         return PLUGIN_ERROR;
+#ifdef HAVE_KIDS_MODE
+    /* a locked kid's player runs the plugins on its list, no others */
+    if (!kids_plugin_allowed(plugin))
+        return PLUGIN_OK;
+#endif
 
     /* for some plugins, the SBS can be left enabled */
     const char *sepch = strrchr(plugin, PATH_SEPCH);
