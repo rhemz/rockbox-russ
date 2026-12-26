@@ -337,3 +337,29 @@ With bedtime set around the player's current time (section 6), locked:
   new space may come back wrong, and may be what damaged the two older
   folders. That includes the player's own writes (a settings save, kids
   mode's `state.cfg`). Check the card in a reader, or use another card.
+
+### The old card's verdict, and a new card (2026-12-25)
+
+- In a card reader, with the player out of the way, five new files written
+  to the old card all read back wrong. **The card itself is at fault**
+  (it does not keep data in its free space); not the player's USB, not
+  kids mode. It is retired; nothing more was written to it.
+- New card: a 32 GB FAT32 partition (label TS17) the owner made on another
+  card. k13's `.rockbox` copied through the player: 1258 files, **direct
+  verify 1258 of 1258**. `config.cfg`, `.resume.cfg`, `rtc.dat` and
+  Recordings restored from the salvage folder.
+- Golden `kids/default.cfg` replaced later that day (volume -20 dB, screen
+  off after 60 s, bedtime 20:00 to 06:30): direct verify 2 of 2.
+
+### k14 flash (2026-12-26, 11:14)
+
+- Download mode found at 11:14:20. Before writing: chip 0x2351; cell
+  4099 mV, charger off.
+- `rockbox-ts17-russ-k14.bin`, 851,480 bytes at NOR 0x15000 (XIP
+  0x10001000): **208 of 208 sectors written and read back**, sha256
+  `2308f8f7c2f9b16824466c94b71ee5d98c237c7cfbf9bcce1dc447426d95e3c1`.
+- Watchdog reset; k14 booted at 11:14:36. Firmware only: the card was not
+  touched (same module ID). Its `kids/default.cfg` still says bedtime
+  20:00; git and the staged card folder say 19:00.
+- Not yet checked by the owner: everything in sections 1 to 9 and the k14
+  list above.
