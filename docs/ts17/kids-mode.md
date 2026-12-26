@@ -101,17 +101,22 @@ The allowed list is per player (`/.rockbox/kids/plugins.txt`); until a
 parent changes it, the golden list applies: 2048, clock, stopwatch,
 countdown_timer, lamp, starfield.
 
-During bedtime (golden: 19:30 to 07:00) Plugins shows "Plugins are closed
-until morning" and no plugin starts. Music, radio, recording and Bluetooth
-go on. A plugin already running when bedtime starts keeps running until it
+During bedtime (golden: 19:00 to 06:30) Plugins shows "Plugins are closed
+until morning" and no plugin starts. Since k14 the `/Music` folder is
+closed too: Files doesn't list it, and a track from it stops within a
+second, whether it was playing when bedtime began, resumed, or reached by
+a playlist (no message: a new string would mean new modules for the whole
+card). Everything outside `/Music` plays: podcasts, audiobooks,
+recordings. Radio and Bluetooth go on. A plugin already running when bedtime starts keeps running until it
 is left. Bedtime needs the clock; this fork's unset clock starts at
 2027-01-01 00:00, so set it.
 
 ### Sound and power
 
-From the golden settings, changeable in a parent session: volume cap
+From the golden settings, changeable in a parent session: screen off
+after 60 s, volume cap
 -2 dB (Vol+ stops there; the TS17 is not loud, so the cap is near the top
-of its range, which ends at 0), volume -40 dB at first start, idle power off
+of its range, which ends at 0), volume -20 dB at first start, idle power off
 after 5 minutes, start at the main menu, shuffle off, repeat all.
 
 ### USB

@@ -385,6 +385,10 @@ int ft_load(struct tree_context* c, const char* tempdir)
              (!dir_attr && file_attr != FILE_ATTR_AUDIO &&
               file_attr != FILE_ATTR_M3U)))
             continue;
+        /* and at bedtime no Music folder */
+        if (dir_attr && *c->dirfilter < NUM_FILTER_MODES &&
+            kids_bedtime_hides(tempdir ? tempdir : c->currdir, entry->d_name))
+            continue;
 #endif
 
 #define CHK_FT(show,attr) (*c->dirfilter == (show) && file_attr != (attr))

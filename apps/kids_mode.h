@@ -44,13 +44,13 @@ int kids_filter_action(int context, int action);
 bool kids_plugin_allowed(const char *path);
 /* root_menu.c: may a locked player open this GO_TO_ screen? */
 bool kids_screen_allowed(int screen);
+/* filetree.c: at bedtime a locked player does not list the Music folder */
+bool kids_bedtime_hides(const char *dir, const char *name);
 /* root_menu.c: the locked player's Plugins screen */
 int kids_plugins_screen(void);
 /* onplay.c: the locked player's context menu (Now Playing: shuffle and
  * repeat; nothing elsewhere) */
 int kids_onplay(int from_context);
-/* filetree.c: a locked player lists folders, music and playlists only */
-bool kids_hides_file(int attr);
 
 /* menu.c: locking or unlocking ends every open menu, so the main menu is
  * built again; root_menu.c clears it when the main menu opens */

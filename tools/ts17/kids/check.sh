@@ -34,6 +34,7 @@ hook apps/root_menu.c             'kids_menu_restarted();'     "the main menu is
 hook apps/menu.c                  'kids_menu_restart()'        "menus end when the lock changes"
 hook apps/onplay.c                'kids_onplay(from_context)'  "no context menu"
 hook apps/filetree.c              'kids_locked() && \*c->dirfilter' "the file filter"
+hook apps/filetree.c              'kids_bedtime_hides('       "no Music folder at bedtime"
 hook apps/settings.c              'kids_settings_file(KIDS_FILE_CONFIG)' "the kid's settings files"
 hook apps/settings.c              'kids_defaults_file()'       "the golden settings load"
 hook apps/main.c                  'kids_init();'               "kids_init() before settings_load()"

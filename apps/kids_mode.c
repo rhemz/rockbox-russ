@@ -48,6 +48,8 @@
 #include "usb.h"
 #include "powermgmt.h"
 #include "onplay.h"
+#include "audio.h"
+#include "metadata.h"
 #include "string-extra.h"
 
 #define KIDS_DIR             ROCKBOX_DIR "/kids"
@@ -69,6 +71,13 @@
  * Vol+ is the one key that combines with a ring key (button-ts17.c). */
 #define GESTURE_KEYS    (BUTTON_VOL_UP | BUTTON_SELECT)
 #define GESTURE_HOLD    (2 * HZ)
+
+/* Bedtime when no file says otherwise, in minutes of the day; and what it
+ * closes besides the plugins: everything under this folder (podcasts and
+ * audiobooks, in their own folders, go on) */
+#define BEDTIME_START   (19 * 60)
+#define BEDTIME_END     (6 * 60 + 30)
+#define BEDTIME_MUSIC   "/Music"
 
 #define MAX_PLUGINS     24
 #define PLUGIN_NAME_MAX 40          /* "games/sliding_puzzle" */
@@ -305,8 +314,8 @@ void kids_init(void)
     bool on = false, reset = false;
 
     bedtime_on = true;
-    bedtime_start = 19 * 60 + 30;
-    bedtime_end = 7 * 60;
+    bedtime_start = BEDTIME_START;
+    bedtime_end = BEDTIME_END;
     read_cfg(KIDS_DEFAULTS, false, &on, &reset);
     read_cfg(KIDS_STATE, true, &on, &reset);
     enabled = on && pin[0];     /* no PIN, no way out: stay a normal player */
@@ -323,8 +332,8 @@ void kids_init(void)
         for (unsigned i = 0; i < ARRAYLEN(gone); i++)
             remove(gone[i]);
         bedtime_on = true;
-        bedtime_start = 19 * 60 + 30;
-        bedtime_end = 7 * 60;
+        bedtime_start = BEDTIME_START;
+        bedtime_end = BEDTIME_END;
         read_cfg(KIDS_DEFAULTS, false, &on, &reset);
         write_state(on, false);
     }
@@ -335,7 +344,8 @@ void kids_init(void)
 #endif
 }
 
-/** Bedtime: plugins are closed; music, radio and recording go on **/
+/** Bedtime: plugins and the Music folder are closed; podcasts,
+    audiobooks, radio and recording go on **/
 
 static bool bedtime_now(void)
 {
@@ -348,6 +358,39 @@ static bool bedtime_now(void)
     if (bedtime_start < bedtime_end)
         return now >= bedtime_start && now < bedtime_end;
     return now >= bedtime_start || now < bedtime_end;
+}
+
+static bool bedtime_music(const char *path)
+{
+    size_t len = strlen(BEDTIME_MUSIC);
+    return !strncasecmp(path, BEDTIME_MUSIC, len) &&
+           (path[len] == '/' || path[len] == '\0');
+}
+
+/* filetree.c: at bedtime a locked player does not list the Music folder */
+bool kids_bedtime_hides(const char *dir, const char *name)
+{
+    char path[MAX_PATH];
+    if (!kids_locked() || !bedtime_now())
+        return false;
+    snprintf(path, sizeof path, "%s/%s", dir[1] ? dir : "", name);
+    return bedtime_music(path);
+}
+
+/* A track from the Music folder playing at bedtime stops: one started
+ * before bedtime, a resumed one, one a playlist reached. Looked at once a
+ * second, from the action filter (the main thread). */
+static void bedtime_stop_music(void)
+{
+    static long next;
+    if (TIME_BEFORE(current_tick, next))
+        return;
+    next = current_tick + HZ;
+    if (!(audio_status() & AUDIO_STATUS_PLAY) || !bedtime_now())
+        return;
+    struct mp3entry *id3 = audio_current_track();
+    if (id3 && bedtime_music(id3->path))
+        audio_stop();
 }
 
 /** The PIN **/
@@ -503,6 +546,7 @@ int kids_filter_action(int context, int action)
     }
     if (parent_session || IS_SYSEVENT(action))
         return action;
+    bedtime_stop_music();
 
     /* A locked player's actions. Not here: context menus, the
      * quickscreen, hotkeys, track info, pitch, the playlist view,

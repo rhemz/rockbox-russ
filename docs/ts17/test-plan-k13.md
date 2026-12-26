@@ -235,6 +235,26 @@ Power:
       `tools/ts17/kids/` and the lists in `apps/kids_mode.c` are meant to
       change.
 
+## k14 (2026-12-26): no music at bedtime
+
+k14 is k13 plus: at bedtime a locked player also closes the `/Music`
+folder. Golden defaults changed with it (card file): bedtime 19:00 to
+06:30, volume -20 dB at first start, screen off after 60 s. Image
+`rea\build\russ-ts17-k13\rockbox-ts17-russ-k14.bin`, 851480 bytes, sha256
+`2308f8f7c2f9b16824466c94b71ee5d98c237c7cfbf9bcce1dc447426d95e3c1`; module
+ID unchanged (`0x83c0a66f`), so the card stays as it is. Incremental build
+in k13's folder; `check.sh` passes.
+
+With bedtime set around the player's current time (section 6), locked:
+
+- [ ] Files does not list Music; Podcasts and Audiobooks are there and
+      play.
+- [ ] Start a track from Music just before Bedtime Start: it stops within
+      a second of bedtime beginning. A podcast playing then goes on.
+- [ ] Resume Playback of a Music track during bedtime: it stops at once.
+- [ ] In a parent session Music is listed and plays.
+- [ ] Outside bedtime Music is back for the kid.
+
 ## Not in k13 (still open)
 
 - The PIN hold inside a plugin (leave the plugin first).
