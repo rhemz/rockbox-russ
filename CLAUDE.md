@@ -5,7 +5,7 @@ This is the owner's fork of jaydens-tasty-slop/rockbox (remote `upstream`;
 owner likes it", for the TS17 for now: upstream's TS17 port plus the
 features and preferences from the owner's own independent port (k1-k8),
 merged on 2026-12-18. Read `docs/ts17/integration.md` (what came from
-where), `docs/ts17/test-plan-k12.md` (current build) and
+where), `docs/ts17/test-plan-k13.md` (current build, k14) and
 `docs/ts17/upstream-suggestions.md`. Upstream's `AGENTS.md` describes its
 own process; see "Upstream" below for how it applies here.
 
@@ -62,7 +62,8 @@ the private backup repo `rea\rockbox-ts17` (the independent port at k8:
      suggest it. Nothing is sent upstream without the owner's go.
   4. Kids mode (owner, 2026-12-24): run the `kids-mode-check` skill
      (`.claude/skills/kids-mode-check`; its script is `bash
-     tools/ts17/kids/check.sh`) on the change, and after every upstream
+     tools/ts17/kids/check.sh`, in MSYS2 bash so its logic test has a
+     compiler) on the change, and after every upstream
      merge. A locked kid's player allows only what
      `docs/ts17/kids-mode.md` lists. A new feature stays out of kids
      mode until the owner says a kid may have it: ask, don't decide. Say

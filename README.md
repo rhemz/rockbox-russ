@@ -15,10 +15,11 @@ General Rockbox information is in [docs/README](docs/README) and at
 [rockbox.org](https://www.rockbox.org). The rest of this page covers what
 is specific to this fork.
 
-**Current build: k13** (built 2026-12-24, not flashed yet): k12 plus
-**kids mode**, which locks a player to a short main menu and a few plugins
-until a parent enters a PIN. What it allows and how to use it:
-[docs/ts17/kids-mode.md](docs/ts17/kids-mode.md); test plan:
+**Current build: k14** (flashed 2026-12-26): k12 plus **kids mode**,
+which locks a player to a short main menu and a few plugins until a
+parent enters a PIN (k13, flashed 2026-12-25), and at bedtime closes the
+plugins and the Music folder (k14). What it allows and how to use it:
+[docs/ts17/kids-mode.md](docs/ts17/kids-mode.md); test plan for both:
 [docs/ts17/test-plan-k13.md](docs/ts17/test-plan-k13.md). k12 (flashed
 2026-12-21) is k11 plus upstream up to 2026-12-18
 (jaydens-tasty-slop/rockbox `10c0a1e1eb`: the key ladder's pad set at
@@ -35,7 +36,7 @@ faster writes: [docs/ts17/usb-performance.md](docs/ts17/usb-performance.md).
 
 Legend:
 - ✅ tested OK on the owner's TS17 (build noted)
-- 🧪 in k10-k13, awaiting test
+- 🧪 in k10-k14, awaiting test
 - ⚠️ known problem
 - ⏸ deferred
 - ➖ not in this fork
@@ -64,7 +65,7 @@ Legend:
 | Database | 🧪 k12 | the full database, as upstream has it: Export/Import Modifications, Automatic Resume, PictureFlow from an album; after Initialize Now or Update Now it is ready after a reboot. k10-k11 had the low-memory mode (no reboot, fewer features; ✅ k10), dropped by the owner's choice 2026-12-21 |
 | Keys after a reset of the ladder's pad | 🧪 k12 | upstream's fix: Rockbox sets the always-on pad the key ladder needs at every start (only stock firmware did) |
 | Random Folder Advance on a big card | 🧪 k12 | upstream's fix: reads the folder list as it goes; says when it is too long to edit |
-| Kids mode | 🧪 k13 | Settings > Kids Mode. A kid's player: main menu of Files, Now Playing, Recording, FM Radio, Bluetooth, Plugins; no settings, context menus or quickscreen; six allowed plugins (a parent picks them); music files only; volume cap; no plugins at bedtime; charge-only USB; its own settings file. Vol+ and play/pause held 2 s, then a four-key PIN, gives a parent session until power off. [docs/ts17/kids-mode.md](docs/ts17/kids-mode.md) |
+| Kids mode | 🧪 k14 | Settings > Kids Mode. A kid's player: main menu of Files, Now Playing, Recording, FM Radio, Bluetooth, Plugins; no settings, context menus or quickscreen; six allowed plugins (a parent picks them); music files only; volume cap; no plugins and nothing from `/Music` at bedtime (19:00 to 06:30 unless set); charge-only USB; its own settings file. Vol+ and play/pause held 2 s, then a four-key PIN, gives a parent session until power off. [docs/ts17/kids-mode.md](docs/ts17/kids-mode.md) |
 | FM radio, RDS | ✅ k9 | upstream's |
 | FM auto-scan keeps the screen lit | 🧪 k10 | |
 | FM presets save | ⚠️ k9 | the save fails; k10 shows the error code |
@@ -150,7 +151,7 @@ Legend:
 | `firmware/common/vuprintf.c` | `%n` on players under 8 MiB |
 | `firmware/font.c` | UI font pin on the Lark |
 | `apps/` | keymap, screen-off action, media-key map, keyclick filter, backdrop picker, settable defaults, FM scan backlight and save diagnostics, USB transfer stats screen |
-| `apps/kids_mode.c`, and hooks in `action.c`, `plugin.c`, `root_menu.c`, `menu.c`, `onplay.c`, `filetree.c`, `settings.c`, `main.c`, `menus/main_menu.c`, `menus/bluetooth_menu.c` | kids mode: the allowed actions, plugins and screens, the kids' main menu, the PIN, a kid's own settings files; each hook is one `HAVE_KIDS_MODE` block (`tools/ts17/kids/check.sh` checks they are all there) |
+| `apps/kids_mode.c`, and hooks in `action.c`, `plugin.c`, `root_menu.c`, `menu.c`, `onplay.c`, `filetree.c`, `settings.c`, `main.c`, `menus/main_menu.c`, `menus/bluetooth_menu.c` | kids mode: the allowed actions, plugins and screens, the kids' main menu, the PIN, a kid's own settings files; each hook is one `HAVE_KIDS_MODE` block (`tools/ts17/kids/check.sh` checks they are all there, reads the golden files, and runs `logictest.sh`: the PIN, bedtime and plugin list arithmetic on the PC) |
 | `tools/genlang` | the English id cache is keyed on the features |
 | build scripts | Windows (MSYS2) fixes; `tools/yp3/rocks.sh` reads CRLF lists |
 

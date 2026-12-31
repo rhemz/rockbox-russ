@@ -11,7 +11,13 @@
 # 3. For reading: where plugins are started and where the settings files
 #    are named, the places a new path around kids mode would show up.
 #
-# Exit status 1 if a hook is missing or a name is on neither list.
+# 4. The golden files name settings the code reads and plugins this tree
+#    builds; the golden bedtime is the code's own.
+# 5. logictest.sh: the PIN's form, the bedtime window, what counts as
+#    Music and the plugin list's names, compiled and run on the PC.
+#
+# Exit status 1 if a hook is missing, a name is on neither list, a golden
+# file is wrong or the logic test fails.
 R=$(cd "$(dirname "$0")/../../.." && pwd)
 cd "$R" || exit 2
 bad=0
@@ -115,6 +121,54 @@ for s in $(tr -d '\r' < apps/root_menu.h |
     else echo "NEW      $s: on neither list"; new=1; fi
 done
 [ $new = 0 ] && echo "none new"
+
+# 4. The golden files (tools/ts17/kids) say what the code can read: a
+#    misspelt setting name is skipped without a word on the player.
+echo "== golden files"
+G=tools/ts17/kids
+gold=0
+while IFS=: read -r name value; do
+    case $name in
+    "kids "*)
+        grep -q "strcasecmp(name, \"$name\")" apps/kids_mode.c ||
+            { echo "UNKNOWN  $G/default.cfg: \"$name\" (not read by kids_mode.c)"; bad=1; } ;;
+    *)
+        grep -q "\"$name\"" apps/settings_list.c ||
+            { echo "UNKNOWN  $G/default.cfg: \"$name\" (not a setting)"; bad=1; } ;;
+    esac
+    gold=$((gold + 1))
+done < <(tr -d '\r' < $G/default.cfg | grep -v '^ *#' | grep ':')
+# the bedtime a player has with no golden file is the golden file's
+mins() { local h=${1%%:*} m=${1##*:}; echo $((10#$h * 60 + 10#$m)); }
+code() { tr -d '\r' < apps/kids_mode.c | sed -n "s/^#define $1  *(\(.*\))\$/\1/p" |
+         { read -r e; echo $((e)); }; }
+for w in start end; do
+    g=$(tr -d '\r' < $G/default.cfg | sed -n "s/^kids bedtime $w: *//p")
+    W=$(echo $w | tr a-z A-Z)
+    if [ -z "$g" ] || [ "$(mins "$g")" != "$(code BEDTIME_$W)" ]; then
+        echo "DIFFERS  bedtime $w: $G/default.cfg \"$g\", kids_mode.c BEDTIME_$W"; bad=1
+    fi
+done
+# every golden plugin is one this tree builds, and fits the list
+max=$(tr -d '\r' < apps/kids_mode.c | sed -n 's/^#define MAX_PLUGINS  *\([0-9]*\).*/\1/p')
+len=$(tr -d '\r' < apps/kids_mode.c | sed -n 's/^#define PLUGIN_NAME_MAX  *\([0-9]*\).*/\1/p')
+n=0
+for p in $(tr -d '\r' < $G/plugins.default | grep -v '^ *#'); do
+    n=$((n + 1)); b=${p##*/}
+    [ ${#p} -lt "$len" ] || { echo "TOO LONG $G/plugins.default: $p"; bad=1; }
+    case $p in games/*|apps/*|demos/*|viewers/*) ;;
+    *) echo "UNKNOWN  $G/plugins.default: $p (no such plugin folder)"; bad=1 ;; esac
+    grep -q "^$b,${p%%/*}\$" apps/plugins/CATEGORIES ||
+        { echo "UNKNOWN  $G/plugins.default: $p (not in apps/plugins/CATEGORIES)"; bad=1; }
+    [ -e "apps/plugins/$b.c" ] || [ -d "apps/plugins/$b" ] ||
+        { echo "UNKNOWN  $G/plugins.default: $p (no source in apps/plugins)"; bad=1; }
+done
+[ "$n" -le "$max" ] || { echo "TOO MANY $G/plugins.default: $n plugins, $max fit"; bad=1; }
+echo "$gold settings, $n plugins looked at"
+
+# 5. The parts that need no player, run here.
+echo "== logic (tools/ts17/kids/logictest.sh)"
+bash tools/ts17/kids/logictest.sh || bad=1
 
 echo "== to read: plugin starts (each goes through plugin_load(), which asks)"
 grep -rn --include='*.c' 'plugin_load(\|lc_open(' apps |

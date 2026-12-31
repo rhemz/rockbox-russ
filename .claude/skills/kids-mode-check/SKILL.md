@@ -23,7 +23,8 @@ specification and "How it is built" lists every hook.
    merge: `git diff ORIG_HEAD HEAD` after it, or `git diff
    HEAD...upstream/master` before it. List the files touched.
 
-2. **Run the script** from the repo root (Git Bash or MSYS2 bash):
+2. **Run the script** from the repo root, in MSYS2 bash (Git Bash has no
+   host compiler: the logic test is then skipped, and says so):
 
    ```sh
    bash tools/ts17/kids/check.sh
@@ -37,6 +38,15 @@ specification and "How it is built" lists every hook.
      player until listed. Decide with the questions in step 3, then add it
      to the `switch` in `apps/kids_mode.c` (allowed) or to the refused
      list in `check.sh`.
+   - `UNKNOWN`, `DIFFERS`, `TOO LONG`, `TOO MANY`: a golden file
+     (`tools/ts17/kids/default.cfg`, `plugins.default`) names a setting
+     the code no longer reads, a plugin this tree no longer builds, or a
+     bedtime other than `kids_mode.c`'s own. Fix the file or the code;
+     the staged card folder and each kid's card need the new file.
+   - `FAILED line N` from `logictest.sh`: the PIN's form, the bedtime
+     window, what counts as Music or a plugin's name on the list no
+     longer behaves as the test says. If the change was meant, change
+     the test with it and say so in the summary.
    - The "to read" lists show plugin starts, settings file names and main
      menu items. Compare them with the diff.
 

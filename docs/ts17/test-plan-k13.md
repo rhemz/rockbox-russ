@@ -363,3 +363,24 @@ With bedtime set around the player's current time (section 6), locked:
   20:00; git and the staged card folder say 19:00.
 - Not yet checked by the owner: everything in sections 1 to 9 and the k14
   list above.
+
+### In use (2026-12-26 to 2026-12-31)
+
+- The owner used k14 in kids mode over these days and reported no fault
+  ("been testing it a bunch", 2026-12-31). The boxes above are not ticked
+  one by one: no item-by-item results were given.
+
+### Checks on the PC (2026-12-31)
+
+- `tools/ts17/kids/logictest.sh` (new): the PIN's form, times of day, the
+  bedtime window over midnight and inside a day, an unset clock, what
+  counts as Music, and plugin names, taken from `apps/kids_mode.c` as
+  they are and run on the PC: 49 checks, none failed.
+- `check.sh` now also reads the golden files: every setting named is one
+  the code reads, the golden bedtime is the code's own, each golden plugin
+  is built by this tree and fits the list. 11 settings, 6 plugins, all
+  good; a misspelt setting, a different bedtime and an unknown plugin
+  were each tried and each reported.
+- Not covered by any test on the PC, only by hand on the player: the key
+  filter on each screen, the PIN prompt and its pause after three misses,
+  the menus, USB charge-only, the settings files' switch at start.
