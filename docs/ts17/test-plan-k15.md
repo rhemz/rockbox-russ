@@ -59,8 +59,8 @@ Images (built from branch `k15-upstream-sync`, 2027-01-01):
 | Module ID | `0x7cf4cf83` (k14: `0x83c0a66f`) |
 | Card folder | `rea\build\russ-ts17-k15-card\.rockbox` |
 
-**Not flashed yet.** Nothing in this plan has run on the player. Flashing
-and every check below wait for your "go".
+**Flashed 2027-01-01, card moved** (Results, below). The checks in sections
+1 to 5 are open.
 
 ## 0. Flash and move the card (Claude does it, a few minutes)
 
@@ -180,5 +180,30 @@ player.
   131 refused, none new; no new screens; logic test 49 checks, 0 failed.
 
 ## Results
+
+### Flash and card move (2027-01-01, 15:34-15:37)
+
+- Download mode found at 15:34:28. Before writing: chip 0x2351; cell
+  4157 mV, charger off.
+- `rockbox-ts17-russ-k15.bin`, 854,216 bytes at NOR 0x15000 (XIP
+  0x10001000): **205 of 209 sectors written and read back** (the other 4
+  were the same already), sha256
+  `8c58347dc2f9f0b6bca34a0e0e7b9466ff2b0d4b26751448cc2a56e5f9f174db`.
+- Watchdog reset; k15 booted at 15:34:43 and showed its USB screen.
+- The card came up as G:, labelled JACK (the card of 2026-12-25, TS17
+  then; the owner keeps this name and card). The script waits for E:, so
+  the card step was started by hand with `CARD=/g`.
+- Old folder kept whole as `.rockbox-before-20270101-153609`.
+- Card: **1259 files copied; direct verify 1259 of 1259.** Kept:
+  `config.cfg`, `.resume.cfg`, `.playlist_control`, `rtc.dat`,
+  `kids_config.cfg`, `.kids_resume.cfg`, `kids/`.
+- `cardmigrate.sh` left some of the player's own files behind:
+  `bluetooth.dat` (pairings), `playername.txt`, the clock's and
+  stopwatch's settings, the 2048 game and scores. Copied over by hand
+  before the unplug (direct verify 6 of 6); the script keeps them now.
+- The golden `kids/default.cfg` is the 19:00 one now; the player's own
+  bedtime (`kids/state.cfg`) stays at 20:00 to 06:30.
+
+### Checks
 
 (to fill in)

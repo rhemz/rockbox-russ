@@ -15,13 +15,13 @@ General Rockbox information is in [docs/README](docs/README) and at
 [rockbox.org](https://www.rockbox.org). The rest of this page covers what
 is specific to this fork.
 
-**Next build: k15** (not flashed yet): k14 plus upstream up to 2026-12-28
+**Current build: k15** (flashed 2027-01-01, checks open): k14 plus upstream up to 2026-12-28
 (jaydens-tasty-slop/rockbox `8e6f7061fd`): playback and buffering faults
 fixed, fragmented MP4 files and long audiobooks, large covers in Opus and
 Ogg, and Bluetooth pairing only from the menu. Test plan:
 [docs/ts17/test-plan-k15.md](docs/ts17/test-plan-k15.md).
 
-**Current build: k14** (flashed 2026-12-26): k12 plus **kids mode**,
+k14 (flashed 2026-12-26): k12 plus **kids mode**,
 which locks a player to a short main menu and a few plugins until a
 parent enters a PIN (k13, flashed 2026-12-25), and at bedtime closes the
 plugins and the Music folder (k14). **[Kids mode, with pictures](docs/ts17/kids-mode-guide.md)**; the exact
