@@ -1,4 +1,7 @@
-*               text=auto
+# LF everywhere, on Windows too (owner, 2027-01-01); see CLAUDE.md
+*               text=auto eol=lf
+*.bat           text eol=crlf
+*.cmd           text eol=crlf
 *.bmp           binary
 *.cat           -text
 *.dll           binary

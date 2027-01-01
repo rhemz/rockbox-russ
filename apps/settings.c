@@ -35,6 +35,7 @@
 #include "crc32.h"
 #include "sound.h"
 #include "settings.h"
+#include "kids_mode.h"
 #ifdef HAVE_BLUETOOTH
 #include "bluetooth_policy.h"
 #endif
@@ -160,6 +161,24 @@ static void rename_temp_file(const char *tempfile,
     }
 }
 #endif /* ndef ROCKBOX_NO_TEMP_SETTINGS_FILE */
+
+#ifdef HAVE_KIDS_MODE
+/* A kid's player has its own settings and resume files (kids_mode.c);
+ * which set is in use is fixed at start */
+#undef CONFIGFILE
+#undef RESUMEFILE
+#undef CONFIGFILE_TEMP
+#undef RESUMEFILE_TEMP
+#define CONFIGFILE      kids_settings_file(KIDS_FILE_CONFIG)
+#define CONFIGFILE_TEMP kids_settings_file(KIDS_FILE_CONFIG_TEMP)
+#define CONFIGFILE_OLD  kids_settings_file(KIDS_FILE_CONFIG_OLD)
+#define RESUMEFILE      kids_settings_file(KIDS_FILE_RESUME)
+#define RESUMEFILE_TEMP kids_settings_file(KIDS_FILE_RESUME_TEMP)
+#define RESUMEFILE_OLD  kids_settings_file(KIDS_FILE_RESUME_OLD)
+#else
+#define CONFIGFILE_OLD  CONFIGFILE".old"
+#define RESUMEFILE_OLD  RESUMEFILE".old"
+#endif
 
 #endif // !__PCTOOL__
 
@@ -290,12 +309,18 @@ void settings_load(void)
     debug_available_settings();
 
     /* make temp files current make current files .old */
-    rename_temp_file(RESUMEFILE_TEMP, RESUMEFILE, RESUMEFILE".old");
-    rename_temp_file(CONFIGFILE_TEMP, CONFIGFILE, CONFIGFILE".old");
+    rename_temp_file(RESUMEFILE_TEMP, RESUMEFILE, RESUMEFILE_OLD);
+    rename_temp_file(CONFIGFILE_TEMP, CONFIGFILE, CONFIGFILE_OLD);
 
 #ifdef DEFAULT_THEME
     if (!file_exists(CONFIGFILE))   /* a first boot */
         settings_load_default_theme();
+#endif
+#ifdef HAVE_KIDS_MODE
+    /* a kid's player with no settings of its own yet (its first start,
+     * or after Reset Kids Mode to Defaults): the golden ones */
+    if (kids_enabled() && !file_exists(CONFIGFILE))
+        settings_load_config(kids_defaults_file(), false);
 #endif
     settings_load_config(CONFIGFILE, false); /* load user_settings items */
     settings_load_config(RESUMEFILE, false); /* load system_status items */

@@ -33,6 +33,7 @@
 #include "appevents.h"
 #include "button.h"
 #include "action.h"
+#include "kids_mode.h"
 #include "kernel.h"
 #include "core_alloc.h"
 
@@ -1341,6 +1342,10 @@ int get_action(int context, int timeout)
 #endif
 
     action = do_backlight(&action_last, &current, action);
+#ifdef HAVE_KIDS_MODE
+    /* a locked kid's player: the allowed actions, and the PIN gesture */
+    action = kids_filter_action(context, action);
+#endif
 
     return action;
 }

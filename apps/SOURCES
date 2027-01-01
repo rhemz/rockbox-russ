@@ -65,6 +65,9 @@ playlist_catalog.c
 playlist_viewer.c
 plugin.c
 root_menu.c
+#ifdef HAVE_KIDS_MODE
+kids_mode.c
+#endif
 screens.c
 settings.c
 settings_list.c

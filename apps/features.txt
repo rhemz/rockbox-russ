@@ -24,6 +24,10 @@ backlight_brightness
 bluetooth
 #endif
 
+#if defined(HAVE_KIDS_MODE)
+kids_mode
+#endif
+
 #if defined(HAVE_GENERAL_PURPOSE_LED)
 general_purpose_led
 #endif

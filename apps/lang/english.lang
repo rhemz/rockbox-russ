@@ -17824,3 +17824,394 @@
     yp3: "Database full"
   </voice>
 </phrase>
+<phrase>
+  id: LANG_KIDS_MODE
+  desc: in the settings menu, and shown when a parent session ends
+  user: core
+  <source>
+    *: none
+    kids_mode: "Kids Mode"
+  </source>
+  <dest>
+    *: none
+    kids_mode: "Kids Mode"
+  </dest>
+  <voice>
+    *: none
+    kids_mode: "Kids mode"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_KIDS_TURN_ON
+  desc: in the kids mode menu: make this a kid's player
+  user: core
+  <source>
+    *: none
+    kids_mode: "Turn On Kids Mode"
+  </source>
+  <dest>
+    *: none
+    kids_mode: "Turn On Kids Mode"
+  </dest>
+  <voice>
+    *: none
+    kids_mode: "Turn on kids mode"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_KIDS_TURN_OFF
+  desc: in the kids mode menu, and its yes/no question
+  user: core
+  <source>
+    *: none
+    kids_mode: "Turn Off Kids Mode"
+  </source>
+  <dest>
+    *: none
+    kids_mode: "Turn Off Kids Mode"
+  </dest>
+  <voice>
+    *: none
+    kids_mode: "Turn off kids mode"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_KIDS_LOCK_NOW
+  desc: in the kids mode menu: end the parent session now
+  user: core
+  <source>
+    *: none
+    kids_mode: "Lock Now"
+  </source>
+  <dest>
+    *: none
+    kids_mode: "Lock Now"
+  </dest>
+  <voice>
+    *: none
+    kids_mode: "Lock now"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_KIDS_CHANGE_PIN
+  desc: in the kids mode menu
+  user: core
+  <source>
+    *: none
+    kids_mode: "Change PIN"
+  </source>
+  <dest>
+    *: none
+    kids_mode: "Change PIN"
+  </dest>
+  <voice>
+    *: none
+    kids_mode: "Change pin"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_KIDS_ENTER_PIN
+  desc: kids mode: title of the PIN prompt
+  user: core
+  <source>
+    *: none
+    kids_mode: "Parent PIN"
+  </source>
+  <dest>
+    *: none
+    kids_mode: "Parent PIN"
+  </dest>
+  <voice>
+    *: none
+    kids_mode: "Parent pin"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_KIDS_NEW_PIN
+  desc: kids mode: title of the prompt for a new PIN of four ring keys
+  user: core
+  <source>
+    *: none
+    kids_mode: "New PIN: 4 ring keys"
+  </source>
+  <dest>
+    *: none
+    kids_mode: "New PIN: 4 ring keys"
+  </dest>
+  <voice>
+    *: none
+    kids_mode: "New pin: four ring keys"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_KIDS_REPEAT_PIN
+  desc: kids mode: title of the prompt for the new PIN again
+  user: core
+  <source>
+    *: none
+    kids_mode: "Repeat PIN"
+  </source>
+  <dest>
+    *: none
+    kids_mode: "Repeat PIN"
+  </dest>
+  <voice>
+    *: none
+    kids_mode: "Repeat pin"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_KIDS_WRONG_PIN
+  desc: kids mode: the PIN entered was wrong, or the two new ones differ
+  user: core
+  <source>
+    *: none
+    kids_mode: "Wrong PIN"
+  </source>
+  <dest>
+    *: none
+    kids_mode: "Wrong PIN"
+  </dest>
+  <voice>
+    *: none
+    kids_mode: "Wrong pin"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_KIDS_PIN_SET
+  desc: kids mode: the new PIN is saved
+  user: core
+  <source>
+    *: none
+    kids_mode: "PIN Set"
+  </source>
+  <dest>
+    *: none
+    kids_mode: "PIN Set"
+  </dest>
+  <voice>
+    *: none
+    kids_mode: "Pin set"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_KIDS_PARENT_SESSION
+  desc: kids mode: the PIN was right
+  user: core
+  <source>
+    *: none
+    kids_mode: "Parent mode until power off"
+  </source>
+  <dest>
+    *: none
+    kids_mode: "Parent mode until power off"
+  </dest>
+  <voice>
+    *: none
+    kids_mode: "Parent mode until power off"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_KIDS_PLUGINS_ALLOWED
+  desc: in the kids mode menu: the plugins a kid may start
+  user: core
+  <source>
+    *: none
+    kids_mode: "Allowed Plugins"
+  </source>
+  <dest>
+    *: none
+    kids_mode: "Allowed Plugins"
+  </dest>
+  <voice>
+    *: none
+    kids_mode: "Allowed plugins"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_KIDS_PLUGIN_PICK
+  desc: in the kids mode menu: browse for a plugin to allow or to take off the list
+  user: core
+  <source>
+    *: none
+    kids_mode: "Add or Remove Plugin"
+  </source>
+  <dest>
+    *: none
+    kids_mode: "Add or Remove Plugin"
+  </dest>
+  <voice>
+    *: none
+    kids_mode: "Add or remove plugin"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_KIDS_PLUGIN_ADDED
+  desc: kids mode: plugin name added to the allowed list
+  user: core
+  <source>
+    *: none
+    kids_mode: "Added: %s"
+  </source>
+  <dest>
+    *: none
+    kids_mode: "Added: %s"
+  </dest>
+  <voice>
+    *: none
+    kids_mode: "Added"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_KIDS_PLUGIN_REMOVED
+  desc: kids mode: plugin name taken off the allowed list
+  user: core
+  <source>
+    *: none
+    kids_mode: "Removed: %s"
+  </source>
+  <dest>
+    *: none
+    kids_mode: "Removed: %s"
+  </dest>
+  <voice>
+    *: none
+    kids_mode: "Removed"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_KIDS_LIST_FULL
+  desc: kids mode: the allowed plugin list has no room
+  user: core
+  <source>
+    *: none
+    kids_mode: "List Full"
+  </source>
+  <dest>
+    *: none
+    kids_mode: "List Full"
+  </dest>
+  <voice>
+    *: none
+    kids_mode: "List full"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_KIDS_NO_PLUGINS
+  desc: kids mode: the allowed plugin list is empty
+  user: core
+  <source>
+    *: none
+    kids_mode: "No Plugins"
+  </source>
+  <dest>
+    *: none
+    kids_mode: "No Plugins"
+  </dest>
+  <voice>
+    *: none
+    kids_mode: "No plugins"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_KIDS_BEDTIME
+  desc: in the kids mode menu: no plugins between two times of day
+  user: core
+  <source>
+    *: none
+    kids_mode: "Bedtime Lock"
+  </source>
+  <dest>
+    *: none
+    kids_mode: "Bedtime Lock"
+  </dest>
+  <voice>
+    *: none
+    kids_mode: "Bedtime lock"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_KIDS_BEDTIME_START
+  desc: in the kids mode menu
+  user: core
+  <source>
+    *: none
+    kids_mode: "Bedtime Start"
+  </source>
+  <dest>
+    *: none
+    kids_mode: "Bedtime Start"
+  </dest>
+  <voice>
+    *: none
+    kids_mode: "Bedtime start"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_KIDS_BEDTIME_END
+  desc: in the kids mode menu
+  user: core
+  <source>
+    *: none
+    kids_mode: "Bedtime End"
+  </source>
+  <dest>
+    *: none
+    kids_mode: "Bedtime End"
+  </dest>
+  <voice>
+    *: none
+    kids_mode: "Bedtime end"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_KIDS_PLUGINS_CLOSED
+  desc: kids mode: a kid opened Plugins during bedtime
+  user: core
+  <source>
+    *: none
+    kids_mode: "Plugins are closed until morning"
+  </source>
+  <dest>
+    *: none
+    kids_mode: "Plugins are closed until morning"
+  </dest>
+  <voice>
+    *: none
+    kids_mode: "Plugins are closed until morning"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_KIDS_RESET
+  desc: in the kids mode menu, and its yes/no question
+  user: core
+  <source>
+    *: none
+    kids_mode: "Reset Kids Mode to Defaults"
+  </source>
+  <dest>
+    *: none
+    kids_mode: "Reset Kids Mode to Defaults"
+  </dest>
+  <voice>
+    *: none
+    kids_mode: "Reset kids mode to defaults"
+  </voice>
+</phrase>
+<phrase>
+  id: LANG_KIDS_RESTARTING
+  desc: kids mode: the player restarts to change mode
+  user: core
+  <source>
+    *: none
+    kids_mode: "Restarting"
+  </source>
+  <dest>
+    *: none
+    kids_mode: "Restarting"
+  </dest>
+  <voice>
+    *: none
+    kids_mode: "Restarting"
+  </voice>
+</phrase>

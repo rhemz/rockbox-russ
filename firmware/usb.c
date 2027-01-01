@@ -84,6 +84,7 @@ static int usb_mmc_countdown = 0;
 #if defined(HAVE_USB_POWER) || defined(HAVE_USB_ADB)
 #ifdef USB_FULL_INIT
 static bool usb_power_only = false;
+static bool usb_charge_locked;       /* usb_charge_lock() */
 #endif
 static int usb_mode = USBMODE_DEFAULT;
 void usb_set_mode(int mode)
@@ -486,6 +487,8 @@ static void NORETURN_ATTR usb_thread(void)
             if(button_status() & ~USBPOWER_BTN_IGNORE) {
                 usb_power_only = !usb_power_only;
             }
+            if (usb_charge_locked)
+                usb_power_only = true;
 #endif
 
 #ifndef USB_DETECT_BY_REQUEST
@@ -989,6 +992,11 @@ bool usb_powered_only(void)
 void usb_power_only_now(void)
 {
     queue_post(&usb_queue, USB_POWER_ONLY_NOW, 0);
+}
+
+void usb_charge_lock(bool on)
+{
+    usb_charge_locked = on;
 }
 #endif /* HAVE_USB_POWER */
 

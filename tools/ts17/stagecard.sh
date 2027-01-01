@@ -26,6 +26,11 @@ for v in "$B"/voice-*/; do
     [ -d "$v" ] || continue
     cp "$v"*.voice "$v"*.talk "$OUT/.rockbox/langs/"
 done
+# kids mode's golden settings and plugin list (docs/ts17/kids-mode.md); a
+# player's own state (kids/state.cfg, kids/plugins.txt) is never staged
+mkdir -p "$OUT/.rockbox/kids"
+cp "$R/tools/ts17/kids/default.cfg" "$R/tools/ts17/kids/plugins.default" \
+   "$OUT/.rockbox/kids/"
 echo "module ID $(sed 's/.*= //; s/;//' "$B/module_build_id.lds");" \
      "$(find "$OUT/.rockbox" -type f | wc -l) files," \
      "$(find "$OUT/.rockbox/rocks" -name '*.rock' | wc -l) plugins," \

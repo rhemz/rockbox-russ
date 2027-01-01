@@ -5,7 +5,7 @@ This is the owner's fork of jaydens-tasty-slop/rockbox (remote `upstream`;
 owner likes it", for the TS17 for now: upstream's TS17 port plus the
 features and preferences from the owner's own independent port (k1-k8),
 merged on 2026-12-18. Read `docs/ts17/integration.md` (what came from
-where), `docs/ts17/test-plan-k12.md` (current build) and
+where), `docs/ts17/test-plan-k13.md` (current build, k14) and
 `docs/ts17/upstream-suggestions.md`. Upstream's `AGENTS.md` describes its
 own process; see "Upstream" below for how it applies here.
 
@@ -60,6 +60,17 @@ the private backup repo `rea\rockbox-ts17` (the independent port at k8:
 
      The owner decides whether it goes. If not, don't list it and don't
      suggest it. Nothing is sent upstream without the owner's go.
+  4. Kids mode (owner, 2026-12-24): run the `kids-mode-check` skill
+     (`.claude/skills/kids-mode-check`; its script is `bash
+     tools/ts17/kids/check.sh`, in MSYS2 bash so its logic test has a
+     compiler) on the change, and after every upstream
+     merge. A locked kid's player allows only what
+     `docs/ts17/kids-mode.md` lists. A new feature stays out of kids
+     mode until the owner says a kid may have it: ask, don't decide. Say
+     the result in the summary and the pull request. When kids mode
+     itself changes, update `docs/ts17/kids-mode-guide.md` (the tour with
+     pictures, linked from `README.md`) along with the reference, and
+     redraw its screens (`node tools/ts17/kids/screens.js`).
 - Each pull request on this fork (rhemz/rockbox-russ) carries its
   summary and test notes, plus a line naming it an upstream candidate
   when it is one. Work goes on a branch, never on `master` (see "This
@@ -113,6 +124,9 @@ Then (MSYS2 bash, from the repo):
   spoken by Kokoro (neural, local; `tools/ts17/voice/get-kokoro.sh` once
   fetches it into `rea\tools`), each language in the owner's chosen voice
   (make-voice.sh's defaults); about 5 min per language.
+  From a worktree under `.claude/worktrees`, add
+  `TOOLS=/c/Users/russ/Documents/Projects/rea/tools`: the voice scripts
+  look for `../rea/tools` beside the repo, which a worktree is not.
 - card tar: `bash tools/ts17/fulltar.sh $B` (`make fulltar` stops at the
   C++ games GCC 15 can't build).
 - card folder: `bash tools/ts17/stagecard.sh $B <new folder>`.
@@ -133,6 +147,11 @@ Record sectors written, the image's sha256 and the card counts in
 
 - The ELF starts with the stub's sector at 0x10000000; never flash it:
   `mkimage.sh` checks it equals the pinned stub and drops it.
+- A kid's player (kids mode on, `docs/ts17/kids-mode.md`) is charge-only
+  on USB while locked: for the card step of a flash, or to load music, the
+  owner opens a parent session first (Vol+ and play/pause held 2 s, then
+  the PIN) and replugs. Its settings are `kids_config.cfg`, not
+  `config.cfg`.
 - Release builds (`TS17_RECOVERY_WATCHDOG`, not dev) are failsafe: a crash
   or hang powers off; download mode only when asked.
 - Normal builds use `usb-drv-lark-dma.c`; dev builds (`TS17_DEV`) use
@@ -143,8 +162,13 @@ Record sectors written, the image's sha256 and the card counts in
   `<language>.voice` for the language in use, with no fallback.
 - `tools/genlang` keys its English id cache on the features (fixed here);
   `lark` and the scripts live in `tools/ts17/` (`.sh` kept LF).
-- git `core.autocrlf` is on: most files are CRLF in the working tree; edit
-  with `node tools/ts17/crlfedit.js FILE EDITS.json` or keep CRLF.
+- **LF only** (owner, 2027-01-01): no CRLF in this repo's working tree,
+  on Windows too. `.gitattributes` says `eol=lf`; each clone also needs
+  `git config core.autocrlf false` and `git config core.eol lf` (set in
+  the owner's clone, shared by its worktrees; Git for Windows' system
+  default is `autocrlf=true`). Write every file with LF. A checkout from
+  before the change still has CRLF files: `git rm -rq --cached . && git
+  reset -q --hard` on a clean tree rewrites them.
 - Upstream's CI uses GCC 10.3; we build with GCC 15.2: some C++ plugins
   (Arduboy, Pokitto: needs a network fetch) fail here and are simply absent.
 - An incremental build can differ from a fresh one in link order only;
@@ -154,7 +178,8 @@ Record sectors written, the image's sha256 and the card counts in
 
 - Sync: `git fetch upstream && git merge upstream/master`; resolve, build,
   rebuild voice files if strings changed, migrate the card if the module ID
-  changed.
+  changed. Then the kids mode check ("With every change", 4): a merge can
+  drop a hook or add a key, menu or screen.
 - Keep shared-code changes behind TS17/feature defines where practical, no
   stock firmware addresses in code or comments, focused commits prefixed
   with the area (upstream's conventions), so merges stay easy.

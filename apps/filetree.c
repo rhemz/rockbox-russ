@@ -41,6 +41,7 @@
 #include "splash.h"
 #include "cuesheet.h"
 #include "filetree.h"
+#include "kids_mode.h"
 #include "misc.h"
 #include "strnatcmp.h"
 #include "keyboard.h"
@@ -375,6 +376,20 @@ int ft_load(struct tree_context* c, const char* tempdir)
             dptr->attr |= filetype_get_attr((char *)entry->d_name);
 
         int file_attr = (dptr->attr & FILE_ATTR_MASK);
+#ifdef HAVE_KIDS_MODE
+        /* a locked kid's player: folders, music and playlists, and
+         * nothing hidden, whatever Show Files says */
+        if (kids_locked() && *c->dirfilter < NUM_FILTER_MODES &&
+            (entry->d_name[0] == '.' ||
+             (info.attribute & (ATTR_HIDDEN | ATTR_SYSTEM)) ||
+             (!dir_attr && file_attr != FILE_ATTR_AUDIO &&
+              file_attr != FILE_ATTR_M3U)))
+            continue;
+        /* and at bedtime no Music folder */
+        if (dir_attr && *c->dirfilter < NUM_FILTER_MODES &&
+            kids_bedtime_hides(tempdir ? tempdir : c->currdir, entry->d_name))
+            continue;
+#endif
 
 #define CHK_FT(show,attr) (*c->dirfilter == (show) && file_attr != (attr))
         /* filter out non-visible files */

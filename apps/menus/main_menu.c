@@ -31,6 +31,7 @@
 #include "menu.h"
 #include "misc.h"
 #include "exported_menus.h"
+#include "kids_mode.h"
 #include "tree.h"
 #include "storage.h"
 #ifdef HAVE_RECORDING
@@ -543,6 +544,9 @@ MAKE_MENU(main_menu_, ID2P(LANG_SETTINGS), NULL,
         &timedate_item,
 #endif
         &main_menu_config_item,
+#ifdef HAVE_KIDS_MODE
+        &kids_menu,
+#endif
         &manage_settings,
         );
 /*    MAIN MENU                    */

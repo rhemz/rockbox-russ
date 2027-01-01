@@ -25,6 +25,7 @@
 #include "appevents.h"
 #include "menu.h"
 #include "root_menu.h"
+#include "kids_mode.h"
 #include "lang.h"
 #include "settings.h"
 #include "screens.h"
@@ -680,6 +681,59 @@ static struct menu_table menu_table[] = {
 #define MAX_MENU_ITEMS (sizeof(menu_table) / sizeof(struct menu_table))
 static struct menu_item_ex *root_menu__[MAX_MENU_ITEMS];
 
+#ifdef HAVE_KIDS_MODE
+/* A locked kid's player (kids_mode.c) has these items in this order,
+ * whatever the settings say. The settings' menu is kept aside meanwhile:
+ * it is what gets saved, and what a parent session gets back. */
+static struct menu_item_ex *parent_menu__[MAX_MENU_ITEMS];
+static int parent_menu_flags;
+static bool kids_menu_shown;
+
+void root_menu_kids(bool locked)
+{
+    static const struct menu_item_ex * const kids_items[] = {
+        &file_browser,
+        &wps_item,
+#ifdef HAVE_RECORDING
+        &rec,
+#endif
+#if CONFIG_TUNER
+        &fm,
+#endif
+#ifdef HAVE_BLUETOOTH
+        &bluetooth_menu,
+#endif
+        &rocks_browser,
+    };
+    unsigned i;
+
+    if (locked == kids_menu_shown)
+        return;
+    kids_menu_shown = locked;
+    if (!locked)
+    {
+        memcpy(root_menu__, parent_menu__, sizeof(root_menu__));
+        root_menu_.flags = parent_menu_flags;
+        return;
+    }
+    memcpy(parent_menu__, root_menu__, sizeof(root_menu__));
+    parent_menu_flags = root_menu_.flags;
+    /* the first item again past the end: get_selection() reads it all */
+    for (i = 0; i < MAX_MENU_ITEMS; i++)
+        root_menu__[i] = (struct menu_item_ex *)
+            kids_items[i < ARRAYLEN(kids_items) ? i : 0];
+    root_menu_.flags = MENU_HAS_DESC | MT_MENU |
+                       MENU_ITEM_COUNT(ARRAYLEN(kids_items));
+}
+
+/* the settings put their menu in place: the kids' goes back over it */
+static void root_menu_kids_loaded(void)
+{
+    kids_menu_shown = false;
+    root_menu_kids(kids_locked());
+}
+#endif /* HAVE_KIDS_MODE */
+
 struct menu_table *root_menu_get_options(int *nb_options)
 {
     *nb_options = MAX_MENU_ITEMS;
@@ -729,17 +783,29 @@ void root_menu_load_from_cfg(void* setting, char *value)
         root_menu__[menu_item_count++] = (struct menu_item_ex *)&menu_;
     root_menu_.flags |= MENU_ITEM_COUNT(menu_item_count);
     *(bool*)setting = true;
+#ifdef HAVE_KIDS_MODE
+    root_menu_kids_loaded();
+#endif
 }
 
 char* root_menu_write_to_cfg(void* setting, char*buf, int buf_len)
 {
     (void)setting;
     unsigned i, written, j;
-    for (i = 0; i < MENU_GET_COUNT(root_menu_.flags); i++)
+    struct menu_item_ex **menu = root_menu__;
+    int flags = root_menu_.flags;
+#ifdef HAVE_KIDS_MODE
+    if (kids_menu_shown)    /* the settings' menu, not the kids' */
+    {
+        menu = parent_menu__;
+        flags = parent_menu_flags;
+    }
+#endif
+    for (i = 0; i < MENU_GET_COUNT(flags); i++)
     {
         for (j=0; j<MAX_MENU_ITEMS; j++)
         {
-            if (menu_table[j].item == root_menu__[i])
+            if (menu_table[j].item == menu[i])
             {
                 written = snprintf(buf, buf_len, "%s, ", menu_table[j].string);
                 buf_len -= written;
@@ -766,6 +832,9 @@ void root_menu_set_default(void* setting, void* defaultval)
     }
     root_menu_.flags |= MENU_ITEM_COUNT(MAX_MENU_ITEMS);
     *(bool*)setting = false;
+#ifdef HAVE_KIDS_MODE
+    root_menu_kids_loaded();
+#endif
 }
 
 bool root_menu_is_changed(void* setting, void* defaultval)
@@ -841,6 +910,11 @@ static inline int load_screen(int screen)
     if (activity != ACTIVITY_UNKNOWN)
         push_current_activity(activity);
 
+#ifdef HAVE_KIDS_MODE
+    if (screen == GO_TO_BROWSEPLUGINS && kids_locked())
+        ret_val = kids_plugins_screen();    /* one short list */
+    else
+#endif
     ret_val = items[screen].function(items[screen].param);
 
     if (activity != ACTIVITY_UNKNOWN)
@@ -1064,6 +1138,10 @@ void root_menu(void)
 
     while (true)
     {
+#ifdef HAVE_KIDS_MODE
+        if (!kids_screen_allowed(next_screen))
+            next_screen = GO_TO_ROOT;   /* not on a locked kid's player */
+#endif
         switch (next_screen)
         {
             case MENU_ATTACHED_USB:
@@ -1089,6 +1167,14 @@ void root_menu(void)
                  * button to be handled by HOST instead of rockbox */
                 ignore_back_button_stub(true);
 
+#ifdef HAVE_KIDS_MODE
+                if (kids_menu_restart())    /* locked or unlocked: the
+                                             * menu is another now */
+                {
+                    kids_menu_restarted();
+                    selected = 0;
+                }
+#endif
                 next_screen = do_menu(&root_menu_, &selected, NULL, false);
 
                 ignore_back_button_stub(false);
