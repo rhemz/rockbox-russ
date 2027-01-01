@@ -67,7 +67,10 @@ the private backup repo `rea\rockbox-ts17` (the independent port at k8:
      merge. A locked kid's player allows only what
      `docs/ts17/kids-mode.md` lists. A new feature stays out of kids
      mode until the owner says a kid may have it: ask, don't decide. Say
-     the result in the summary and the pull request.
+     the result in the summary and the pull request. When kids mode
+     itself changes, update `docs/ts17/kids-mode-guide.md` (the tour with
+     pictures, linked from `README.md`) along with the reference, and
+     redraw its screens (`node tools/ts17/kids/screens.js`).
 - Each pull request on this fork (rhemz/rockbox-russ) carries its
   summary and test notes, plus a line naming it an upstream candidate
   when it is one. Work goes on a branch, never on `master` (see "This
