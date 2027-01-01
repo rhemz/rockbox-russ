@@ -27,12 +27,14 @@
 #define OP_LINK_KEY_REPLY       0x040b
 #define OP_LINK_KEY_NEG_REPLY   0x040c
 #define OP_PIN_REPLY            0x040d
+#define OP_PIN_NEG_REPLY        0x040e
 #define OP_AUTH_REQUESTED       0x0411
 #define OP_SET_ENCRYPTION       0x0413
 #define OP_REMOTE_NAME          0x0419
 #define OP_IO_CAP_REPLY         0x042b
 #define OP_USER_CONFIRM_REPLY   0x042c
 #define OP_PASSKEY_NEG_REPLY    0x042f
+#define OP_IO_CAP_NEG_REPLY     0x0434
 /* Link Policy */
 #define OP_WRITE_LINK_POLICY    0x080f  /* Write_Default_Link_Policy_Settings */
 /* Controller & Baseband */
@@ -81,6 +83,7 @@
 #define ERR_LIMITED_RESOURCES   0x0d
 #define ERR_USER_TERMINATED     0x13
 #define ERR_POWER_OFF           0x15    /* remote: terminated, powering off */
+#define ERR_NO_PAIRING          0x18    /* pairing not allowed */
 #define ERR_LMP_COLLISION       0x23
 #define ERR_DIFF_COLLISION      0x2a
 
@@ -580,12 +583,14 @@ static void page_failed(uint8_t status)
     }
 }
 
-/* Page a device; a link to another device is closed first */
+/* Page a device; a link to another device is closed first, and one that the
+ * device made without having a key, as it may not pair on that */
 void hci_connect(const bt_addr_t *a)
 {
     struct bt_link *l = &bt->link;
     if (l->state != LINK_NONE) {
-        if (memcmp(&l->addr, a, BD_ADDR_LEN)) {
+        if (memcmp(&l->addr, a, BD_ADDR_LEN) ||
+            !(l->flags & (LF_OUTGOING | LF_BONDED | LF_AUTH))) {
             bt->connect_addr = *a;
             bt->connect_pending = true;
             hci_disconnect();
@@ -684,6 +689,13 @@ void hci_secure(void)
         cmd_handle(OP_SET_ENCRYPTION, ENCRYPTION_ON, 3);
 }
 
+/* Pairing asks the user nothing, so only a device that they connect to may
+ * pair. The others that page us must have a key. */
+static bool may_pair(void)
+{
+    return bt->link.flags & LF_OUTGOING;
+}
+
 /* Authentication or encryption failed: pair afresh, retry after a
  * collision, or give up (L2CAP then drops the link) */
 static void sec_failed(uint8_t status)
@@ -691,7 +703,7 @@ static void sec_failed(uint8_t status)
     struct bt_link *l = &bt->link;
     l->flags &= ~LF_SEC_BUSY;
     if (status == ERR_KEY_MISSING && !(l->flags & LF_KEY_RETRY) &&
-        bt_key_find(&l->addr)) {
+        may_pair() && bt_key_find(&l->addr)) {
         /* the headset forgot us: pair afresh */
         logf("bt: stored key rejected, pairing again");
         l->flags |= LF_KEY_RETRY;
@@ -715,7 +727,8 @@ void hci_repage_timer(void)
     if (bt->repages >= REPAGE_STOP)
         return;
     if (bt->link.state == LINK_NONE && bt->scan == SCAN_IDLE) {
-        logf("bt: link lost: paging again (%u)", ++bt->repages);
+        bt->repages++;
+        logf("bt: link lost: paging again (%u)", bt->repages);
         hci_connect(&bt->lost_addr);
     }
     bt_timer(T_REPAGE, REPAGE_PERIOD);
@@ -1025,6 +1038,10 @@ void hci_event(const uint8_t *p, size_t len)
         }
         break;
     case EV_PIN_REQUEST:            /* BD_ADDR; reply BD_ADDR, length, PIN */
+        if (!may_pair()) {
+            hci_cmd(OP_PIN_NEG_REPLY, p, BD_ADDR_LEN);
+            break;
+        }
         if (HID_KEYBOARD(l->cod))       /* to be typed on it too */
             strlcpy(bt->code, LEGACY_PIN, sizeof bt->code);
         memset(buf, 0, sizeof buf);
@@ -1038,6 +1055,12 @@ void hci_event(const uint8_t *p, size_t len)
          * Entry); other devices pair with Just Works */
         bool kbd = HID_KEYBOARD(l->cod);
         memcpy(buf, p, BD_ADDR_LEN);
+        if (!may_pair()) {
+            logf("bt: pairing refused");
+            buf[6] = ERR_NO_PAIRING;
+            hci_cmd(OP_IO_CAP_NEG_REPLY, buf, BD_ADDR_LEN + 1);
+            break;
+        }
         buf[6] = kbd ? IO_CAP_DISPLAY : IO_CAP_NO_IO;
         buf[7] = OOB_NONE;
         buf[8] = kbd ? AUTH_MITM_BONDING : AUTH_GENERAL_BONDING;

@@ -140,12 +140,30 @@ if [ "$PLAYER" = yp3 ]; then
 else
     mk -j"$JOBS" >> "$LOG" 2>&1 || { tail -30 "$LOG"; die "build failed (log: $LOG)"; }
 fi
+# rockbox-info.txt, which fulltar puts in the card's .rockbox (with the
+# language slot's ids for the flasher): its rule wants the scrambled image,
+# which the YP3 build never makes
+mk -o "$B/$(sed -n 's/^export BINARY=//p' Makefile)" "$B/rockbox-info.txt" >> "$LOG" 2>&1 ||
+    { tail -30 "$LOG"; die "rockbox-info.txt failed"; }
 mk NODEPS=1 fulltar >> "$LOG" 2>&1 || { tail -30 "$LOG"; die "fulltar failed"; }
 
 rm -rf "$C"
 mkdir -p "$C"
 tar -xf rockbox-full.tar -C "$C"
 rm -f "$C/.rockbox/rockbox.$PLAYER"   # the firmware goes to flash, not the card
+[ -f "$C/.rockbox/rockbox-info.txt" ] || die "the card tree has no .rockbox/rockbox-info.txt"
+# A language file whose strings got lost in the build raises no error. Each has
+# as many (bytes 4 and 5) as English, chinese-trad 15 more: it has some twice
+python3 - "$C/.rockbox/langs" <<'EOF' || die "a language is not whole"
+import pathlib, sys
+n = {f.stem: int.from_bytes(f.read_bytes()[4:6], "big")
+     for f in pathlib.Path(sys.argv[1]).glob("*.lng")}
+want = n.get("english", 0)
+bad = [f"{lang}.lng: {k} strings, not {want}" for lang, k in sorted(n.items())
+       if k != want + 15 * (lang == "chinese-trad")]
+print("\n".join(bad) or f"{len(n)} languages with {want} strings each")
+sys.exit(bool(bad) or not want)
+EOF
 "$SRC/tools/yp3/rocks.sh" "$B" "$C"
 # rocks.sh lays .rockbox/rocks out afresh: the plugin data Rockbox's own
 # packaging adds (disktidy.config, Lua libraries, Picross puzzles...) again
@@ -162,8 +180,8 @@ PKG=rockbox-$PLAYER-$VERSION.tar.xz
 if [ "$PLAYER" = yp3 ]; then
     python3 "$MKPKG" yp3 --placer "$SRC/tools/yp3/package.py" --elf "$B/rockbox.elf" \
         --codecs "$B/lib/rbcodec/codecs/xip/codecs.flash" --card "$C" \
-        --version "$VERSION" --title "Rockbox for the YP3, YP3-S, YP3-A and YP3-V" \
-        --boards yp3,yp3-s,yp3-a,yp3-v -o "$OUT/$PKG"
+        --version "$VERSION" --title "Rockbox for the YP3, YP3-S, YP3-A, YP3-V and YP3-C" \
+        --boards yp3,yp3-s,yp3-a,yp3-v,yp3-c -o "$OUT/$PKG"
 else
     # mkpkg checks the image starts with the pinned rescue stub and leaves
     # it out: rockslop writes its own copy once

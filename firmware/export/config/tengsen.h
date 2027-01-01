@@ -109,6 +109,10 @@
  * a 240x320 theme's fonts and images (~815 KB) left less than the ring, and
  * the next play panicked (EOM in audio_reset_buffer_noalloc). */
 #define TARGET_PCM_BUFFER_SIZE (22 * 8192)
+/* buffering.c: a song is only added where the bytes that align its data fit too.
+ * With less room its data began behind the first handle's start, and the file
+ * was read over every song in the buffer */
+#define BUFFERING_RESERVES_ALIGN_PAD
 /* MAD's largest decode frame is over 7 KiB, before its callers: the
  * default 9 KiB left ~1.3 KiB at a pcmbuf wait (the YP3 has 12 too). */
 #define TARGET_CODEC_STACK_SIZE (12 * 1024)
@@ -179,6 +183,13 @@
  * around -9 dBFS on both players, at +12 dB it clips the ADC (measured on
  * the TS28 2026-11-19, on the TS17 2026-11-22) */
 #define LARK_LINE_GAIN_DEFAULT (-60)
+/* playback.c: at a change of song its details are taken from the buffer once
+ * the lock is held. While that was waited for they could move, and the song
+ * then had audio data for a title, a length and a cuesheet pointer */
+#define ID3_TAKEN_UNDER_LOCK
+/* puzzles/rockbox.c: Solo ends its thread when it leaves on USB. It ran on as
+ * the UI, on a stack that the next plugin writes over */
+#define PUZZLES_THREAD_EXIT
 
 /* Dev builds (LARK_DEV, set from the player's own build switch) */
 #ifdef LARK_DEV

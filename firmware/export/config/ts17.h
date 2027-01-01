@@ -77,6 +77,39 @@
 #define REC_SAMPR_CAPS SAMPR_CAP_44
 #define REC_FREQ_DEFAULT REC_FREQ_44
 #define REC_SAMPR_DEFAULT SAMPR_44
+/* mpa.c: a start skip of exactly one frame (encoder delay + decoder latency
+ * = 576 or 1152) is used up; upstream keeps it and plays nothing */
+#define HAVE_MPA_WHOLE_FRAME_SKIP
+/* playback.c: a song waiting for room keeps the codec it has buffered, it was
+ * opened again at each try and the one before stayed open */
+#define BUFFERED_CODEC_ONCE
+/* A seek the codec never took is dropped as it exits (codec_thread.c): run
+ * again, it could deadlock with the next seek */
+#define CODEC_DROP_UNTAKEN_SEEK
+/* file.c: a read or write of exactly one whole sector that is in the file's
+ * cache returns its size, not 0 (a 512 byte playlist opened empty) */
+#define FILE_CACHED_SECTOR_COUNTS
+#define HAVE_FAT_REPAIRS        /* faults of the common FAT code (fat.c) */
+/* metadata/mp4.c, libm4a: play fragmented MP4 (DASH and HLS downloads),
+ * whose frame tables are spread through the file */
+#define HAVE_MP4_FRAGMENTS
+/* the same: an audiobook opens without its tables being read through */
+#define HAVE_MP4_LONG_FILES
+/* fat.c: a seek takes the disk cache once for each sector of the FAT */
+#define HAVE_FAT_CHAIN_RUNS
+#define HAVE_PLUGIN_REPAIRS     /* faults of the common plugins */
+/* lib/ogg_skip.c: Opus, Speex and Vorbis step over comments of more than a page
+ * (a cover) by the Ogg page headers. Read through, a 100 KB cover kept Opus
+ * silent for 15 s */
+#define OGG_SKIP_LARGE_COMMENTS
+/* buffering.c: no new handle where a running read still writes, though the
+ * codec has cut the file's tag off meanwhile */
+#define BUFFERING_RESERVES_RUNNING_READ
+/* playback.c: a song that finds no room because the cover kept from the songs
+ * before it lies in the way is loaded to its end without that cover. It was
+ * skipped (a WMA after an MP3 of the same folder; more rarely without a change
+ * of codec), or if it was its cuesheet that found none, playback stood still */
+#define KEPT_COVER_MAKES_ROOM
 
 /* FM (config/tengsen.h): the antenna is on LNAP (RSSI 24 there against
  * 1-2 on LNAN or none, 2026-11-05) */

@@ -77,6 +77,21 @@ opus_int silk_InitDecoder(                              /* O    Returns error co
     return ret;
 }
 
+#ifdef CODEC_XIP
+/* Copy a channel of n samples, step apart, to every second output sample.
+   A function of its own, which a decoder run from flash has in RAM */
+static void __attribute__((noinline)) silk_every_second(
+    opus_int16 *out, const opus_int16 *in, opus_int step, opus_int n
+)
+{
+    for( ; n > 0; n-- ) {
+        *out = *in;
+        out += 2;
+        in += step;
+    }
+}
+#endif
+
 /* Decode a frame */
 opus_int silk_Decode(                                   /* O    Returns error code                              */
     void*                           decState,           /* I/O  State                                           */
@@ -341,9 +356,13 @@ opus_int silk_Decode(                                   /* O    Returns error co
 
         /* Interleave if stereo output and stereo stream */
         if( decControl->nChannelsAPI == 2 ) {
+#ifdef CODEC_XIP
+            silk_every_second( &samplesOut[ n ], resample_out_ptr, 1, *nSamplesOut );
+#else
             for( i = 0; i < *nSamplesOut; i++ ) {
                 samplesOut[ n + 2 * i ] = resample_out_ptr[ i ];
             }
+#endif
         }
     }
 
@@ -354,13 +373,21 @@ opus_int silk_Decode(                                   /* O    Returns error co
                we weren't doing collapsing when switching to mono */
             ret += silk_resampler( &channel_state[ 1 ].resampler_state, resample_out_ptr, &samplesOut1_tmp[ 0 ][ 1 ], nSamplesOutDec );
 
+#ifdef CODEC_XIP
+            silk_every_second( &samplesOut[ 1 ], resample_out_ptr, 1, *nSamplesOut );
+#else
             for( i = 0; i < *nSamplesOut; i++ ) {
                 samplesOut[ 1 + 2 * i ] = resample_out_ptr[ i ];
             }
+#endif
         } else {
+#ifdef CODEC_XIP
+            silk_every_second( &samplesOut[ 1 ], samplesOut, 2, *nSamplesOut );
+#else
             for( i = 0; i < *nSamplesOut; i++ ) {
                 samplesOut[ 1 + 2 * i ] = samplesOut[ 0 + 2 * i ];
             }
+#endif
         }
     }
 

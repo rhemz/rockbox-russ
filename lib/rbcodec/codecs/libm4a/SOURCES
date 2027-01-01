@@ -1,2 +1,5 @@
 m4a.c
 demux.c
+#ifdef HAVE_MP4_FRAGMENTS
+fragments.c
+#endif

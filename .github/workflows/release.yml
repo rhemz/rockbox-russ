@@ -30,7 +30,7 @@ permissions:
 env:
   # rockslop's packaging/mkpkg.py makes the packages (its FORMAT is the one
   # the flasher reads): a pinned commit of its repository
-  ROCKSLOP_REF: 239d6f88ed5c9cd19eb1bded4f3bb38c3c15f6df
+  ROCKSLOP_REF: da45799905457e7018ddaed4eb0b3c111b5f7ba2
   # What is not built from source: the staged themes (the YP3's and the
   # TS17's) and RockGPT's models (release.sh, YP3_ASSETS), a release asset
   # of upstream's repository (this fork has no copy)

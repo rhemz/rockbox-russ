@@ -2312,6 +2312,11 @@ static bool audio_load_cuesheet(struct track_info *infop,
     struct cuesheet *cue = get_current_cuesheet();
     track_id3->cuesheet = NULL;
 
+#ifdef KEPT_COVER_MAKES_ROOM
+    if (cue && infop->cuesheet_hid >= 0)
+        track_id3->cuesheet = cue;      /* loaded before, but not all else */
+#endif
+
     if (cue && infop->cuesheet_hid == ERR_HANDLE_NOT_FOUND)
     {
         /* If error other than a full buffer, then mark it "unsupported" to
@@ -2482,6 +2487,12 @@ static int audio_load_albumart(struct track_info *infop,
 static bool audio_buffer_codec(struct track_info *track_infop,
                                struct mp3entry *track_id3)
 {
+#ifdef BUFFERED_CODEC_ONCE
+    /* From a try before, after which there was no room for the audio */
+    if (track_infop->codec_hid > 0)
+        return true;
+#endif
+
     /* This will not be the current track -> it cannot be the first and the
        current track cannot be ahead of buffering -> there is a previous
        track entry which is either current or ahead of the current */
@@ -2713,6 +2724,46 @@ static int audio_load_track(void)
 static bool audio_auto_change_frequency(struct mp3entry *id3, bool play);
 #endif
 
+#ifdef KEPT_COVER_MAKES_ROOM
+/* INFOP, the only song left in the list, is short of space. If a cover kept
+ * from the songs before it may be why, close that and have the rest of the
+ * song loaded: all else of theirs is closed by now, but lies behind the cover,
+ * and this song's first handles right in front of it. Handle numbers only grow
+ * (they start again after 2^31), so one lower than the song's was there before
+ * it, and the cover the song then opens has a higher one: it happens once for
+ * a song. */
+static bool audio_retry_without_kept_cover(struct track_info *infop)
+{
+    bool is_older = false;
+
+    FOREACH_ALBUMART(i)
+    {
+        if (last_folder_aa_hid[i] > 0 &&
+            last_folder_aa_hid[i] < infop->self_hid)
+            is_older = true;
+    }
+
+    if (!is_older || last_folder_aa_path[0] == 0 || track_list_count() != 1)
+        return false;
+
+    /* the song opens its cover again */
+    FOREACH_ALBUMART(i)
+    {
+        if (infop->aa_hid[i] == last_folder_aa_hid[i])
+            infop->aa_hid[i] = ERR_HANDLE_NOT_FOUND;
+    }
+
+    if (!track_info_sync(infop))
+        return false;
+
+    dev_log("playback: a kept cover was in the way");
+    clear_last_folder_album_art();
+    filling = STATE_FILLING;
+    buffer_event_finished_callback(BUFFER_EVENT_FINISHED, &infop->id3_hid);
+    return true;
+}
+#endif /* KEPT_COVER_MAKES_ROOM */
+
 /* Second part of the track loading: We now have the metadata available, so we
    can load the codec, the album art and finally the audio data.
    This is called on the audio thread after the buffering thread calls the
@@ -2899,6 +2950,13 @@ static int audio_finish_load_track(struct track_info *infop)
             filling = STATE_FULL;
             logf("Buffer is full for now (%s)", __func__);
         }
+#ifdef KEPT_COVER_MAKES_ROOM
+        else if (hid == ERR_BUFFER_FULL &&
+                 audio_retry_without_kept_cover(infop))
+        {
+            return LOAD_TRACK_ERR_FINISH_FULL;
+        }
+#endif
         else
         {
             /* Nothing to play if no audio handle - skip this */
@@ -2908,6 +2966,11 @@ static int audio_finish_load_track(struct track_info *infop)
     }
 
 audio_finish_load_track_exit:
+#ifdef KEPT_COVER_MAKES_ROOM
+    if (filling == STATE_FULL && infop->audio_hid < 0 &&
+        audio_retry_without_kept_cover(infop))
+        return LOAD_TRACK_ERR_FINISH_FULL;
+#endif
     if (trackstat >= LOAD_TRACK_OK && !track_info_sync(infop))
     {
         logf("Track info sync failed");
@@ -3263,6 +3326,9 @@ static void audio_finalise_track_change(void)
     struct track_info info;
     bool have_info = track_list_current(0, &info);
     struct mp3entry *track_id3 = NULL;
+#ifdef ID3_TAKEN_UNDER_LOCK
+    const int playing_hid = have_info ? info.id3_hid : -1;
+#endif
 
     /* Update the current cuesheet if any and enabled */
     if (have_info)
@@ -3286,7 +3352,16 @@ static void audio_finalise_track_change(void)
 
     id3_mutex_lock();
 
+#ifdef ID3_TAKEN_UNDER_LOCK
+    /* The wait for the lock lets the buffering thread move the metadata */
+    if (track_id3)
+        track_id3 = bufgetid3(playing_hid);
+#endif
     id3_write(PLAYING_ID3, track_id3);
+#ifdef ID3_TAKEN_UNDER_LOCK
+    if (track_id3)
+        track_id3 = id3_get(PLAYING_ID3);   /* this one stays where it is */
+#endif
 
     /* The skip is technically over */
     skip_pending = TRACK_SKIP_NONE;
@@ -3364,6 +3439,14 @@ static bool audio_can_change_track(int *trackstat, enum pcm_track_change_type *t
 {
     struct track_info info;
     bool have_track = track_list_advance_current(1, &info);
+
+#ifdef PLAYED_TRACKS_FREED_AT_CHANGE
+    /* The codec is done with the tracks before this one. A song that needs
+       their space would wait for it for good: the buffer-low event that
+       would free them comes once, and is ignored while a track is read */
+    if (have_track && info.audio_hid >= 0)
+        track_list_clear(TRACK_LIST_KEEP_NEW);
+#endif
 
     pause_on_track_change = have_track && single_mode_do_pause(info.id3_hid);
     *type = pause_on_track_change

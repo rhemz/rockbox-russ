@@ -136,6 +136,9 @@
 #define CONFIG_RTC RTC_SL6801
 /* RDA5807 (0x5808) on I2C (fmradio-i2c-yp3.c) */
 #define CONFIG_TUNER RDA5802
+/* Free the FM screen's skin when the radio screen closes: its parse tree,
+ * images and fonts would stay on the heap that songs need */
+#define HAVE_SKIN_UNLOAD_FMS
 /* 12 MHz reference (CLK_MODE 001): fmradio-i2c-yp3.c */
 #define RDA5802_POWERCFG_INIT   0xC411
 /* Antenna on LNAP (LNA_PORT_SEL 10, LNA_ICSEL 10), keeping Rockbox's seek threshold and full volume. */
@@ -189,6 +192,10 @@
 #define CONFIG_STORAGE STORAGE_SD
 #define HAVE_FLASH_STORAGE
 #define HAVE_FAT16SUPPORT
+#define HAVE_PLUGIN_REPAIRS     /* faults of the common plugins */
+#define HAVE_FAT_REPAIRS        /* faults of the common FAT code (fat.c) */
+/* fat.c: a seek takes the disk cache once for each sector of the FAT */
+#define HAVE_FAT_CHAIN_RUNS
 #define HAVE_SEMAPHORE_OBJECTS
 #define INCLUDE_TIMEOUT_API
 #ifdef YP3_DEV
@@ -229,6 +236,8 @@
  * HE-AAC v2 plays as mono. */
 #define CODEC_AAC_SBR_DEC
 #define FAAD_SBR_LOWMEM
+/* one table for the long sine window and the MDCT: 4 KiB of the arena */
+#define FAAD_SHARED_SINE_WINDOW
 /* More codec memory trimmed for the arena, each explained where it is used:
  * Tremor's packed codebooks and small stream pages; Opus's byte-wise CRC
  * and one-page buffers; WMA's buffers on the heap and its integer LSP
@@ -246,8 +255,17 @@
 #define TARGET_AUDIO_STACK_SIZE (3 * 1024)
 #define TARGET_SCROLL_STACK_SIZE (2 * 1024)
 #define HAVE_XIP_CODEPAGE_TABLES
-/* English UI for the first build; metadata keeps all codepage conversions. */
-#define HAVE_BUILTIN_LANGUAGE_ONLY
+/* The UI language: one the flasher compiled into this NOR slot, read in
+ * place (apps/language.c), else the built-in English. Between the dev
+ * builds' file bundle and their run config (dev-yp3.h). */
+#define HAVE_FLASH_LANGUAGE
+#define FLASH_LANGUAGE_OFFSET 0x1e3000
+#define FLASH_LANGUAGE_SIZE   0x10000
+#define FLASH_LANGUAGE_ADDR   0x00de3000 /* XIP address of the offset */
+/* config.cfg changed over USB loads at once (settings.c): the flasher drops
+ * lang: after it writes the slot, through the Rockbox that loaded the old
+ * line; else that stays in memory and the next save writes it back */
+#define HAVE_USB_SETTINGS_RELOAD
 /* Disk-only database with reduced buffers. */
 #define HAVE_TAGCACHE
 #define TAGCACHE_LOWMEM
@@ -266,6 +284,9 @@
 /* No pitch or speed control: the time-stretch stage and its buffers are
  * left out of the low-memory profile */
 #define HAVE_NO_PITCHCONTROL
+/* mpa.c: a start skip of exactly one frame (encoder delay + decoder latency
+ * = 576 or 1152) is used up; upstream keeps it and plays nothing */
+#define HAVE_MPA_WHOLE_FRAME_SKIP
 /* Backdrop images are not loaded (skins and the backdrop setting): each is
  * a whole 40 KiB frame of heap, and cabbiev2's two left playback without
  * its buffer (OOM panic). Skins keep their colours, fonts and icons. */
@@ -294,12 +315,37 @@
  * upstream leaves ff_rw_mode set, so PCM stays paused for good (torture
  * shuffle: a hold-seek then a skip, playing at 3801 ms with ff_rw 1) */
 #define PLAYBACK_SEEK_UNLOADED_ENDS_FFRW
+/* A seek the codec never took is dropped as it exits (codec_thread.c): run
+ * again, it could deadlock with the next seek */
+#define CODEC_DROP_UNTAKEN_SEEK
 /* speex.c: seek by bisection; upstream's failed whenever its first guess
  * overshot, and elapsed then ran past the length (torture shuffle stuck) */
 #define SPEEX_SEEK_BISECT
+/* playback.c: a song waiting for room keeps the codec it has buffered, it was
+ * opened again at each try and the one before stayed open */
+#define BUFFERED_CODEC_ONCE
+/* buffering.c: a song is only added where the bytes that align its data fit too.
+ * With less room its data began behind the first handle's start, and the file
+ * was read over every song in the buffer */
+#define BUFFERING_RESERVES_ALIGN_PAD
+/* file.c: a read or write of exactly one whole sector that is in the file's
+ * cache returns its size, not 0 (a 512 byte playlist opened empty) */
+#define FILE_CACHED_SECTOR_COUNTS
+/* lib/ogg_skip.c: Opus, Speex and Vorbis step over comments of more than a page
+ * (a cover) by the Ogg page headers. Read through, a 100 KB cover kept Opus
+ * silent for 15 s */
+#define OGG_SKIP_LARGE_COMMENTS
+/* opus.c: the page buffers take all of the codec's memory: pages of 1 s, as
+ * ffmpeg writes them, just fit at 192 kbps, and a larger one is skipped */
+#define OGG_READ_TO_FIT
 /* metadata/ogg.c: find the last page backwards from the end; upstream reads
  * the last 64 kB a sector at a time, ~600 ms per Ogg track start */
 #define OGG_METADATA_SCAN_BACK
+/* metadata/mp4.c, libm4a: play fragmented MP4 (DASH and HLS downloads),
+ * whose frame tables are spread through the file */
+#define HAVE_MP4_FRAGMENTS
+/* the same: an audiobook opens without its tables being read through */
+#define HAVE_MP4_LONG_FILES
 /* libtremor/sharedbook.c: codebook setup in the arena (1.5 KB of the Vorbis
  * heap): from XIP flash it took ~1.7 s of every Vorbis start */
 #define VORBIS_BOOK_INIT_ICODE
@@ -307,7 +353,16 @@
  * one runs out restarts the PCM; upstream's stops under it (a playback
  * stall at 0 ms that never ends, seen in torture runs) */
 #define MIXER_IDLE_RESTART
+/* playback.c: at a change of song its details are taken from the buffer once
+ * the lock is held. While that was waited for they could move, and the song
+ * then had audio data for a title, a length and a cuesheet pointer */
+#define ID3_TAKEN_UNDER_LOCK
+/* puzzles/rockbox.c: Solo ends its thread when it leaves on USB. It ran on as
+ * the UI, on a stack that the next song or plugin wrote over */
+#define PUZZLES_THREAD_EXIT
 #define MAX_FONT_SIZE 4000
+/* font.c refuses a font whose glyphs don't fit that limit */
+#define HAVE_FONT_MIN_CACHE
 /* Decoded PCM ring in 4 KiB chunks: with 8 KiB chunks a 32 KiB ring
  * dropped whole mixer frames (the codec may only write when a chunk plus its
  * request is free). Measured stalls it must ride out:
@@ -347,6 +402,10 @@
  * also caps codec requests: a 24-bit stereo FLAC/ALAC frame of 4096 samples
  * fits; larger requests used to wait forever. */
 #define TARGET_AUDIO_BUFFER_CAP (64 * 1024)
+/* playback.c: the played tracks' handles go at the change. A song behind one
+ * that fits in the buffer whole is loaded before it, and stood still, silent,
+ * when it needed their room */
+#define PLAYED_TRACKS_FREED_AT_CHANGE
 #define TARGET_GUARD_BUFSIZE (24 * 1024)
 /* Smallest buffering size the playback buffer may shrink to when another
  * allocation needs heap (upstream 256 KiB, more than our whole buffer, so
