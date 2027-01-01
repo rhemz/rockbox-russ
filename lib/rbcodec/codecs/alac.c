@@ -112,7 +112,7 @@ enum codec_status codec_run(void)
     set_elapsed_samples(samplesdone);
 
     /* The main decoding loop */
-    while (i < demux_res.num_sample_byte_sizes) {
+    while (m4a_more_frames(&demux_res, &input_stream, i)) {
         long action = ci->get_command(&param);
 
         if (action == CODEC_ACTION_HALT)
@@ -126,9 +126,20 @@ enum codec_status codec_run(void)
                 set_elapsed_samples(samplesdone);
 
             ci->seek_complete();
-            if (i >= demux_res.num_sample_byte_sizes)
+            if (!m4a_more_frames(&demux_res, &input_stream, i))
                 break;
         }
+
+#ifdef HAVE_MP4_FRAGMENTS
+        {
+            /* chapter titles or a picture can be between two chunks, and
+             * each run of frames in the fragments is somewhere else */
+            int offset = m4a_check_sample_offset(&demux_res, i,
+                                                 &lookup_table_idx);
+            if (offset > 0 && offset != ci->curpos)
+                ci->seek_buffer(offset);
+        }
+#endif
 
         /* Request the required number of bytes from the input buffer */
         buffer=ci->request_buffer(&n, ALAC_BYTE_BUFFER_SIZE);

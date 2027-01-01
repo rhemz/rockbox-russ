@@ -109,6 +109,10 @@
 #define PIN_LCD_BUS_3_10    YP3_PIN(3, 10, MUX_LCD, 0, DIR_0, PULL_NONE)
 /* Panel reset (pulsed high/low/high at bring-up). */
 #define PIN_LCD_RESET       YP3_PIN(1, 10, MUX_1, 1, DIR_0, PULL_UP)
+/* The YP3-A2's reset is on GPIO1.4 (a bus pad elsewhere) and its GPIO1.10 is
+ * held low, probably the panel's chip select (F-0325). */
+#define PIN_LCD_RESET_YP3A2 YP3_PIN(1, 4, MUX_1, 1, DIR_0, PULL_UP)
+#define PIN_LCD_LOW_YP3A2   YP3_PIN(1, 10, MUX_1, 0, DIR_0, PULL_NONE)
 /* The panel's tearing-effect output, read as a plain input (pulled down: a
  * pad nothing drives reads 0). Wired on the YP3-A only. */
 #define PIN_LCD_TE          YP3_PIN(1, 19, MUX_GPIO, 0, DIR_0, PULL_DOWN)

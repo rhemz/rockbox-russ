@@ -4,7 +4,8 @@
 # The old folder is kept whole as E:/.rockbox-before-<date>, so going back is
 # a rename. The owner's own files are carried over: settings, resume point,
 # playlist, the clock's state and rate (rtc.dat), bookmarks, the database,
-# FM and recording presets.
+# FM and recording presets, Bluetooth pairings, the player's name, and what
+# the plugins saved beside themselves (games, scores, settings).
 # Run from tools/ts17 with the player on its USB screen.
 # If the copy breaks off (the drive went away), the card is left with the
 # old folder aside and an incomplete new one. Plug in again and finish with
@@ -33,7 +34,7 @@ node "$S/cardsync.js" "$SRC" "$CARD/.rockbox" | tail -3 || {
     exit 5
 }
 for f in config.cfg .resume.cfg .playlist_control rtc.dat most-recent.bmark \
-         kids_config.cfg .kids_resume.cfg \
+         kids_config.cfg .kids_resume.cfg bluetooth.dat playername.txt \
          "$OLD"/database*.tcd "$OLD"/*.bmark; do
     f=${f#"$OLD"/}
     if [ -f "$OLD/$f" ] && [ ! -e "$CARD/.rockbox/$f" ]; then
@@ -47,6 +48,13 @@ for d in fmpresets recpresets eqs playlist_catalog kids; do
         mkdir -p "$CARD/.rockbox/$d"
         cp -pn "$OLD/$d"/* "$CARD/.rockbox/$d/" 2>/dev/null || true
         echo "kept $d/"
+    fi
+done
+# what plugins saved under rocks/: all that is not part of a build
+( cd "$OLD" && find rocks -type f ! -name '*.rock' ! -name '*.ovl' ! -name '*.lua' ) |
+while IFS= read -r f; do
+    if [ ! -e "$CARD/.rockbox/$f" ] && [ -d "$CARD/.rockbox/${f%/*}" ]; then
+        cp -p "$OLD/$f" "$CARD/.rockbox/$f"; echo "kept $f"
     fi
 done
 sync

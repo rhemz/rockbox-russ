@@ -455,7 +455,7 @@ static void init(void)
 #if (CONFIG_PLATFORM & PLATFORM_ANDROID)
     notification_init();
 #endif
-#ifndef HAVE_BUILTIN_LANGUAGE_ONLY
+#ifndef HAVE_FLASH_LANGUAGE
     lang_init(core_language_builtin, language_strings,
               LANG_LAST_INDEX_IN_ARRAY);
 #endif
@@ -568,7 +568,7 @@ static void init(void)
     CHART(">show_logo");
     show_logo_boot();
     CHART("<show_logo");
-#ifndef HAVE_BUILTIN_LANGUAGE_ONLY
+#ifndef HAVE_FLASH_LANGUAGE
     lang_init(core_language_builtin, language_strings,
               LANG_LAST_INDEX_IN_ARRAY);
 #endif

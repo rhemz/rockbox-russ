@@ -60,6 +60,17 @@
 #define MP4_hdlr FOURCC('h', 'd', 'l', 'r')
 #define MP4_ilst FOURCC('i', 'l', 's', 't')
 #define MP4_mdat FOURCC('m', 'd', 'a', 't')
+#define MP4_mehd FOURCC('m', 'e', 'h', 'd')
+#define MP4_mfra FOURCC('m', 'f', 'r', 'a')
+#define MP4_moof FOURCC('m', 'o', 'o', 'f')
+#define MP4_mvex FOURCC('m', 'v', 'e', 'x')
+#define MP4_mvhd FOURCC('m', 'v', 'h', 'd')
+#define MP4_sidx FOURCC('s', 'i', 'd', 'x')
+#define MP4_tfdt FOURCC('t', 'f', 'd', 't')
+#define MP4_tfhd FOURCC('t', 'f', 'h', 'd')
+#define MP4_traf FOURCC('t', 'r', 'a', 'f')
+#define MP4_trex FOURCC('t', 'r', 'e', 'x')
+#define MP4_trun FOURCC('t', 'r', 'u', 'n')
 #define MP4_mdhd FOURCC('m', 'd', 'h', 'd')
 #define MP4_mdia FOURCC('m', 'd', 'i', 'a')
 #define MP4_mdir FOURCC('m', 'd', 'i', 'r')
@@ -662,7 +673,67 @@ struct mp4_tracks {
         uint32_t size;
         off_t pos;      /* of the contents of the trak atom */
     } trak[MP4_MAX_TRACKS];
+#ifdef HAVE_MP4_FRAGMENTS
+    bool fragmented;        /* frames follow the moov in fragments */
+    off_t moov_end;
+    uint64_t duration;      /* with the fragments, 0 if it does not say */
+    uint32_t movie_timescale;       /* what it is in */
+    uint32_t timescale;     /* of the track being read, from its mdhd */
+    uint32_t audio_id, audio_timescale;     /* the audio track's */
+    uint32_t frame_duration;        /* its default */
+#endif
+#ifdef HAVE_MP4_LONG_FILES
+    uint32_t track_duration;        /* of the track being read, or 0 */
+#endif
 };
+
+#ifdef HAVE_MP4_FRAGMENTS
+static uint32_t read_uint32be_at(int fd, off_t pos);
+static uint64_t read_mp4_duration(int fd, off_t pos);
+#endif
+
+#ifdef HAVE_MP4_LONG_FILES
+/* The number of samples from the table of how long the frames are.  In place
+ * of the most of a table with more than this many entries, which has rounded
+ * times rather than frames that differ, the track's duration does. */
+#define MP4_DURATIONS_MAX 4096
+/* Not inlined, to have its stack only while it runs. */
+static void NO_INLINE read_mp4_durations(int fd, struct mp3entry *id3,
+                                         uint32_t entries, uint32_t duration)
+{
+    uint32_t buf[64][2];
+    const bool part = entries > MP4_DURATIONS_MAX && duration &&
+                      duration != 0xffffffff;
+    uint64_t samples = 0;
+
+    if (part)
+        entries = ARRAYLEN(buf);
+    while (entries)
+    {
+        uint32_t i, n = MIN(entries, ARRAYLEN(buf));
+
+        if (read(fd, buf, n * sizeof(buf[0])) != (ssize_t)(n * sizeof(buf[0])))
+            break;
+        entries -= n;
+        for (i = 0; i < n; i++)
+        {
+            uint32_t l = betoh32(buf[i][1]);
+
+            /* as below */
+            if (id3->codectype == AFMT_MP4_AAC_HE && l <= 1024)
+            {
+                l *= 2;
+                id3->needs_upsampling_correction = true;
+            }
+            samples += (uint64_t)betoh32(buf[i][0]) * l;
+        }
+    }
+    if (part)
+        samples = (uint64_t)duration *
+                  (id3->needs_upsampling_correction ? 2 : 1);
+    id3->samples = samples;
+}
+#endif
 
 static bool read_mp4_container(int fd, struct mp3entry* id3,
                                uint32_t size_left, struct mp4_tracks *tracks)
@@ -725,7 +796,60 @@ static bool read_mp4_container(int fd, struct mp3entry* id3,
         case MP4_tref:
             rc = read_mp4_container(fd, id3, size, tracks);
             size = 0;
+#ifdef HAVE_MP4_FRAGMENTS
+            if (type == MP4_moov)
+                tracks->moov_end = end;
+#endif
             break;
+
+#ifdef HAVE_MP4_FRAGMENTS
+        case MP4_mvex:
+            tracks->fragmented = true;
+            rc = read_mp4_container(fd, id3, size, tracks);
+            size = 0;
+            break;
+
+        case MP4_mehd:
+            if (size >= 12 || size == 8)
+                tracks->duration = read_mp4_duration(fd, end - size);
+            break;
+
+        case MP4_trex:
+            if (size >= 20)
+            {
+                uint32_t id = read_uint32be_at(fd, end - size + 4);
+
+                if (id == tracks->audio_id || !tracks->audio_id)
+                    tracks->frame_duration =
+                        read_uint32be_at(fd, end - size + 12);
+            }
+            break;
+
+        case MP4_mvhd:
+        case MP4_mdhd:
+            if (size >= 24)
+            {
+                uint8_t version = 0;
+                uint32_t timescale;
+
+                /* version, flags, then times of 4 or 8 bytes */
+                read_uint8(fd, &version);
+                timescale = read_uint32be_at(fd, end - size +
+                                                 (version ? 20 : 12));
+                if (type == MP4_mvhd)
+                    tracks->movie_timescale = timescale;
+                else
+                    tracks->timescale = timescale;
+#ifdef HAVE_MP4_LONG_FILES
+                if (type == MP4_mdhd)
+                    tracks->track_duration = !version ?
+                        read_uint32be_at(fd, end - size + 16) :
+                        size < 32 || read_uint32be_at(fd, end - size + 24) ?
+                        0 : read_uint32be_at(fd, end - size + 28);
+#endif
+            }
+            break;
+#endif
 
         case MP4_trak:
             {
@@ -777,6 +901,10 @@ static bool read_mp4_container(int fd, struct mp3entry* id3,
         case MP4_minf:
             if (handler == MP4_soun)
             {
+#ifdef HAVE_MP4_FRAGMENTS
+                tracks->audio_id = tracks->id;
+                tracks->audio_timescale = tracks->timescale;
+#endif
                 rc = read_mp4_container(fd, id3, size, tracks);
                 size = 0;
             }
@@ -815,6 +943,10 @@ static bool read_mp4_container(int fd, struct mp3entry* id3,
                 else if (entries > (size - 8) / 8)
                     entries = (size - 8) / 8;
 
+#ifdef HAVE_MP4_LONG_FILES
+                read_mp4_durations(fd, id3, entries, tracks->track_duration);
+                entries = 0;
+#endif
                 for (i = 0; i < entries; i++)
                 {
                     uint32_t n;
@@ -904,6 +1036,10 @@ static bool read_mp4_container(int fd, struct mp3entry* id3,
                 /* We've already seen the moov chunk. */
                 done = true;
             }
+#ifdef HAVE_MP4_FRAGMENTS
+            if (tracks->fragmented)
+                done = true;    /* read_mp4_fragments() sees to the rest */
+#endif
             break;
 
         case MP4_chpl:
@@ -973,6 +1109,346 @@ static uint32_t read_uint32be_at(int fd, off_t pos)
     read_uint32be(fd, &value);
     return value;
 }
+
+#ifdef HAVE_MP4_FRAGMENTS
+/* The length of a fragmented file is the moov's own frames and those of all
+ * fragments.  Few files say it in the moov.  The segment index does, but not
+ * every file has one, or one for all of it.  Otherwise it is when the last
+ * fragment starts, which its tfdt says, and how long that one is.  Going
+ * from fragment to fragment to get there is a read of the card for each, so
+ * after a few of them the last is looked for from the end of the file
+ * instead.  If that finds none, the length is that of the fragments seen
+ * scaled up to the size of the file. */
+
+/* The most atoms to go through in one go outside of a moof, and inside. */
+#define FRAG_ATOMS_MAX 64
+#define MOOF_ATOMS_MAX 256
+/* How far from the end to look for the last fragment, */
+#define FRAG_SCAN_MAX (512 * 1024)
+/* going back this much at a time. */
+#define FRAG_SCAN_STEP (32 * 1024)
+/* The most frame durations to read in a trun: the rest are taken to be like
+ * them. */
+#define TRUN_READ_MAX 1024
+
+struct mp4_atom {
+    uint32_t type;
+    off_t pos;          /* of the contents */
+    off_t end;
+};
+
+/* The atom at pos, cut off at the end of what it is in */
+static bool read_atom_at(int fd, off_t pos, off_t limit,
+                         struct mp4_atom *atom)
+{
+    uint32_t size, header = 8;
+
+    if (limit - pos < 8)
+        return false;
+    size = read_uint32be_at(fd, pos);
+    atom->type = read_uint32be_at(fd, pos + 4);
+    if (size == 1)
+    {
+        size = read_uint32be_at(fd, pos + 8) ?
+               0 : read_uint32be_at(fd, pos + 12);
+        header = 16;
+    }
+    if (size == 0 || size > (uint32_t)(limit - pos))
+        size = limit - pos;
+    if (size < header)
+        return false;
+    atom->pos = pos + header;
+    atom->end = pos + size;
+    return true;
+}
+
+/* A time after a version and flags: 8 bytes in version 1 and 4 in 0 */
+static uint64_t read_mp4_duration(int fd, off_t pos)
+{
+    uint64_t high = 0;
+
+    if (read_uint32be_at(fd, pos) >> 24)
+    {
+        high = read_uint32be_at(fd, pos + 4);
+        pos += 4;
+    }
+    return (high << 32) | read_uint32be_at(fd, pos + 4);
+}
+
+/* How long the frames of a trun are in all, frame_duration being that of
+ * each if it does not say */
+static uint64_t read_trun_duration(int fd, const struct mp4_atom *trun,
+                                   uint32_t frame_duration)
+{
+    uint32_t flags, count, entry, i, n;
+    uint64_t sum = 0;
+    off_t pos = trun->pos + 8;
+
+    if (trun->end - trun->pos < 8)
+        return 0;
+    flags = read_uint32be_at(fd, trun->pos);
+    count = read_uint32be_at(fd, trun->pos + 4);
+    if (!(flags & 0x100))               /* no durations */
+        return (uint64_t)count * frame_duration;
+
+    if (flags & 0x001)                  /* data offset */
+        pos += 4;
+    if (flags & 0x004)                  /* flags of the first frame */
+        pos += 4;
+    entry = 4 + (flags & 0x200 ? 4 : 0) + (flags & 0x400 ? 4 : 0) +
+                (flags & 0x800 ? 4 : 0);
+    if (pos > trun->end || count > (uint32_t)(trun->end - pos) / entry)
+        return 0;
+    n = MIN(count, TRUN_READ_MAX);
+    for (i = 0; i < n; i++)
+        sum += read_uint32be_at(fd, pos + i * entry);
+    return n ? sum * count / n : 0;
+}
+
+/* The audio track's part of a moof: *start is when it starts, from its tfdt,
+ * and *duration, unless NULL, how long it is.  Returns whether it has a
+ * tfdt. */
+static bool read_moof(int fd, const struct mp4_atom *moof,
+                      const struct mp4_tracks *tracks,
+                      uint64_t *start, uint64_t *duration)
+{
+    struct mp4_atom atom;
+    uint32_t frame_duration = tracks->frame_duration;
+    off_t pos = moof->pos;
+    bool have_start = false;
+    int n;
+
+    if (duration)
+        *duration = 0;
+
+    /* What a traf has is read as if it were in the moof itself, and a traf
+     * of another track is passed: its tfhd comes first and has the ID. */
+    for (n = 0; n < MOOF_ATOMS_MAX && pos < moof->end &&
+                read_atom_at(fd, pos, moof->end, &atom); n++)
+    {
+        const uint32_t size = atom.end - atom.pos;
+
+        pos = atom.end;
+        switch (atom.type)
+        {
+        case MP4_traf:
+            if (size >= 16 && read_uint32be_at(fd, atom.pos + 12)
+                              == tracks->audio_id)
+                pos = atom.pos;
+            break;
+        case MP4_tfhd:
+            if (size >= 8)
+            {
+                const uint32_t flags = read_uint32be_at(fd, atom.pos);
+                const uint32_t skip = 8 + (flags & 0x01 ? 8 : 0)
+                                        + (flags & 0x02 ? 4 : 0);
+
+                frame_duration = tracks->frame_duration;
+                if ((flags & 0x08) && size >= skip + 4)
+                    frame_duration = read_uint32be_at(fd, atom.pos + skip);
+            }
+            break;
+        case MP4_tfdt:
+            if (size >= 8 && !have_start)
+            {
+                *start = read_mp4_duration(fd, atom.pos);
+                have_start = true;
+                if (!duration)
+                    return true;
+            }
+            break;
+        case MP4_trun:
+            if (duration)
+                *duration += read_trun_duration(fd, &atom, frame_duration);
+            break;
+        }
+    }
+    return have_start;
+}
+
+/* The duration in a segment index, in timescale, if it is of all the file
+ * from there on, else 0 */
+static uint64_t read_sidx_duration(int fd, const struct mp4_atom *sidx,
+                                   off_t filesize, uint32_t timescale)
+{
+    const uint32_t size = sidx->end - sidx->pos;
+    uint32_t header, sidx_timescale, count, i;
+    struct mp4_atom after;
+    uint64_t sum = 0;
+    uint64_t pos;
+
+    header = size >= 24 && read_uint32be_at(fd, sidx->pos) >> 24 ? 32 : 24;
+    if (size < header)
+        return 0;
+    sidx_timescale = read_uint32be_at(fd, sidx->pos + 8);
+    count = read_uint32be_at(fd, sidx->pos + header - 4) & 0xffff;
+    if (!sidx_timescale || count > (size - header) / 12)
+        return 0;
+
+    /* What it is of starts at an offset from its end.  Each part has a size
+     * and a duration.  Those past the end of a file cut short do not count. */
+    pos = (uint64_t)sidx->end + read_uint32be_at(fd, sidx->pos + header - 8);
+    for (i = 0; i < count && pos < (uint64_t)filesize; i++)
+    {
+        const off_t ref = sidx->pos + header + 12 * i;
+
+        pos += read_uint32be_at(fd, ref) & 0x7fffffff;
+        sum += read_uint32be_at(fd, ref + 4);
+    }
+    if (pos < (uint64_t)filesize &&
+        (!read_atom_at(fd, pos, filesize, &after) || after.type != MP4_mfra))
+        return 0;                       /* more follows: another segment */
+    return sum * timescale / sidx_timescale;
+}
+
+/* Go on from the atom at *pos to the end of the file, or for so many atoms.
+ * Adds how long the fragments are to *time; *base is what to take off the
+ * time in a tfdt, or -1 before the first.  Returns whether it got to the
+ * end. */
+static bool walk_fragments(int fd, off_t *pos, off_t filesize,
+                           const struct mp4_tracks *tracks,
+                           int64_t *base, uint64_t *time)
+{
+    struct mp4_atom atom, last = { .end = 0 };
+    uint64_t start, duration;
+    bool end = false;
+    int n;
+
+    for (n = 0; n < FRAG_ATOMS_MAX; n++)
+    {
+        if (!read_atom_at(fd, *pos, filesize, &atom))
+        {
+            end = true;
+            break;
+        }
+        if (atom.type == MP4_moof)
+        {
+            /* the time of the next makes the duration of this unneeded */
+            if (read_moof(fd, &atom, tracks, &start, NULL))
+            {
+                if (*base == -1)
+                    *base = start - *time;
+                *time = start - *base;
+                last = atom;
+            }
+            else
+            {
+                if (last.end && read_moof(fd, &last, tracks, &start,
+                                          &duration))
+                    *time += duration;
+                last.end = 0;
+                read_moof(fd, &atom, tracks, &start, &duration);
+                *time += duration;
+            }
+        }
+        *pos = atom.end;
+    }
+    if (last.end && read_moof(fd, &last, tracks, &start, &duration))
+        *time += duration;
+    return end;
+}
+
+/* Find a fragment near the end of the file, after pos.  Returns where, or 0
+ * if there is none. */
+static off_t find_last_moof(int fd, off_t pos, off_t filesize,
+                            const struct mp4_tracks *tracks)
+{
+    static const char sign[12] = "moof\0\0\0\x10mfhd";
+    char buf[256];
+    struct mp4_atom atom;
+    uint64_t start;
+    off_t from = filesize, to;
+
+    if (filesize - pos > FRAG_SCAN_MAX)
+        pos = filesize - FRAG_SCAN_MAX;
+    while (from > pos)
+    {
+        off_t at;
+
+        to = MIN(from + (off_t)sizeof(sign), filesize);
+        from = from - pos > FRAG_SCAN_STEP ? from - FRAG_SCAN_STEP : pos;
+        for (at = from; at < to; at += sizeof(buf) - sizeof(sign))
+        {
+            ssize_t i, n;
+
+            lseek(fd, at, SEEK_SET);
+            n = read(fd, buf, sizeof(buf)) - (ssize_t)sizeof(sign);
+            for (i = 0; i <= n; i++)
+            {
+                if (buf[i] == 'm' && !memcmp(buf + i, sign, sizeof(sign)) &&
+                    at + i - 4 >= pos &&
+                    read_atom_at(fd, at + i - 4, filesize, &atom) &&
+                    read_moof(fd, &atom, tracks, &start, NULL))
+                    return at + i - 4;
+            }
+        }
+    }
+    return 0;
+}
+
+/* Set the number of samples and the size from the fragments after the moov,
+ * if it has any.  Not inlined, to have its stack only while it runs. */
+static void NO_INLINE read_mp4_fragments(int fd, struct mp3entry *id3,
+                                         const struct mp4_tracks *tracks)
+{
+    const off_t filesize = ffilesize(fd);
+    const uint32_t timescale = tracks->audio_timescale;
+    struct mp4_atom atom;
+    uint64_t table_time, time, duration = 0;
+    int64_t base = -1;
+    off_t pos = tracks->moov_end, first, last;
+    int n;
+
+    if (!tracks->fragmented || !timescale || !id3->frequency)
+        return;
+
+    /* the first fragment, and the segment index if there is one */
+    table_time = id3->samples * timescale / id3->frequency;
+    for (n = 0; ; n++)
+    {
+        if (n == FRAG_ATOMS_MAX || !read_atom_at(fd, pos, filesize, &atom))
+            return;                     /* no fragments after all */
+        if (atom.type == MP4_moof)
+            break;
+        if (atom.type == MP4_sidx && !duration)
+            duration = read_sidx_duration(fd, &atom, filesize, timescale);
+        pos = atom.end;
+    }
+    first = pos;
+
+    if (tracks->duration && tracks->movie_timescale &&
+        tracks->duration < (uint64_t)1 << 32)
+    {
+        time = tracks->duration * timescale / tracks->movie_timescale;
+    }
+    else if (duration)
+    {
+        time = table_time + duration;
+    }
+    else
+    {
+        time = table_time;
+        if (!walk_fragments(fd, &pos, filesize, tracks, &base, &time))
+        {
+            const off_t seen = pos;
+
+            last = base != -1 ? find_last_moof(fd, pos, filesize, tracks) : 0;
+            if (last)
+            {
+                walk_fragments(fd, &last, filesize, tracks, &base, &time);
+            }
+            else
+            {
+                time = table_time + (time - table_time) *
+                       (uint32_t)(filesize - first) / (uint32_t)(seen - first);
+            }
+        }
+    }
+
+    id3->samples = time * id3->frequency / timescale;
+    id3->filesize = filesize - tracks->moov_end;
+}
+#endif /* HAVE_MP4_FRAGMENTS */
 
 /* Where the contents of the atoms that an Apple chapter track's samples
  * are found from are, 0 for those not found */
@@ -1153,7 +1629,10 @@ static void read_chapter_track(int fd, int size, chapter_add_fn *add,
             }
         }
 
-        add(ctx, time * 1000 / timescale, (char *)title);
+        /* The samples are in time order: once no later chapter would be
+           kept, the rest need not be read */
+        if (!add(ctx, time * 1000 / timescale, (char *)title))
+            return;
 
         time += delta;
         stts_left--;
@@ -1183,7 +1662,16 @@ bool get_mp4_metadata(int fd, struct mp3entry* id3)
     errno = 0;
     memset(&tracks, 0, sizeof(tracks));
 
+#ifdef HAVE_MP4_FRAGMENTS
+    if (read_mp4_container(fd, id3, ffilesize(fd), &tracks) && (errno == 0))
+        read_mp4_fragments(fd, id3, &tracks);
+    else
+        id3->samples = 0;
+
+    if ((errno == 0)
+#else
     if (read_mp4_container(fd, id3, ffilesize(fd), &tracks) && (errno == 0)
+#endif
         && (id3->samples > 0) && (id3->frequency > 0)
         && (id3->filesize > 0))
     {

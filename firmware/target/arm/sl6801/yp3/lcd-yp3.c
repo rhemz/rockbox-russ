@@ -22,6 +22,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 #include <string.h>
+#include "crc32.h"
 
 /* ---- LCD controller (0x40095000) ----------------------------------------
  * Register roles from stock firmware's controller init and transfer
@@ -141,8 +142,8 @@
 
 /* On the YP3 the 128x160 image sits at column 2, row 1 of the panel's
  * memory, so window coordinates are shifted by these. */
-#define COLUMN_OFFSET   (yp3_board_switch() ? 0u : 2u)
-#define ROW_OFFSET      (yp3_board_switch() ? 0u : 1u)
+#define COLUMN_OFFSET   (yp3_board_st7735() ? 0u : 2u)
+#define ROW_OFFSET      (yp3_board_st7735() ? 0u : 1u)
 
 /* Panel timing (Rockbox ticks). */
 #define PANEL_SLEEP_SETTLE (HZ * 12 / 100) /* 120 ms around sleep in/out */
@@ -405,6 +406,34 @@ static const struct command_data init_yp3a[] = {
     {DCS_MADCTL, 1, {0xc8}, 0},
 };
 
+/* The YP3-A2's (F-0325): RGB order and inversion on, unlike the two above */
+static const struct command_data init_yp3a2[] = {
+    {DCS_SLEEP_OUT, 0, {0}, 120},
+    {0xb1, 3, {0x05, 0x3c, 0x3c}, 0},
+    {0xb2, 3, {0x05, 0x3c, 0x3c}, 0},
+    {0xb3, 6, {0x05, 0x3c, 0x3c, 0x05, 0x3c, 0x3c}, 0},
+    {0xb4, 1, {0x03}, 0},
+    {0xc0, 3, {0xa4, 0x04, 0x84}, 0},
+    {0xc1, 1, {0xc4}, 0},
+    {0xc2, 2, {0x0d, 0x00}, 0},
+    {0xc3, 2, {0x8d, 0x2a}, 0},
+    {0xc4, 2, {0x8d, 0xee}, 0},
+    {0xc5, 1, {0x04}, 0},
+    {0xe0, 16, {0x07,0x18,0x0c,0x17,0x3b,0x35,0x2b,0x2e,
+                0x2b,0x29,0x2f,0x39,0x00,0x02,0x00,0x10}, 0},
+    {0xe1, 16, {0x05,0x15,0x0e,0x19,0x39,0x33,0x2d,0x30,
+                0x2e,0x29,0x32,0x3e,0x00,0x01,0x05,0x10}, 0},
+    {DCS_COLUMN_SET, 4, {0x00, 0x00, 0x00, LCD_WIDTH - 1}, 0},
+    {DCS_ROW_SET, 4, {0x00, 0x00, 0x00, LCD_HEIGHT - 1}, 0},
+    {DCS_TEAR_ON, 1, {0x00}, 0},
+    {DCS_PIXEL_FORMAT, 1, {0x05}, 0},
+    {DCS_MADCTL, 1, {0xc0}, 0},
+    {DCS_INVERT_ON, 0, {0}, 0},
+    {DCS_DISPLAY_ON, 0, {0}, 0},
+    {DCS_MEMORY_WRITE, 0, {0}, 0},
+    {DCS_MADCTL, 1, {0xc0}, 0},
+};
+
 /* Progress of the tail reordering in lcd_command()/lcd_data(). */
 enum {
     TAIL_PENDING = 0,   /* TEAR_ON not seen yet */
@@ -594,15 +623,18 @@ static int panel_restart(struct cold_ctx *c)
 {
     /* Panel reset pulse (low = reset): high 10, low 10, high 50 ms (the
      * YP3-A 120 ms), then the init. */
-    yp3_pin_write(PIN_OWNER_LCD, PIN_LCD_RESET, true);
+    const uint32_t reset = yp3_board() == YP3_BOARD_YP3A2 ?
+        PIN_LCD_RESET_YP3A2 : PIN_LCD_RESET;
+    yp3_pin_write(PIN_OWNER_LCD, reset, true);
     if (delay_units(10)) return 1;
-    yp3_pin_write(PIN_OWNER_LCD, PIN_LCD_RESET, false);
+    yp3_pin_write(PIN_OWNER_LCD, reset, false);
     if (delay_units(10)) return 1;
-    yp3_pin_write(PIN_OWNER_LCD, PIN_LCD_RESET, true);
+    yp3_pin_write(PIN_OWNER_LCD, reset, true);
     if (delay_units(yp3_board() == YP3_BOARD_YP3A ? 120 : 50)) return 1;
 
     if (yp3_board() == YP3_BOARD_YP3A) return send_table(TABLE(init_yp3a));
     if (yp3_board() == YP3_BOARD_YP3S) return send_table(TABLE(init_yp3s));
+    if (yp3_board() == YP3_BOARD_YP3A2) return send_table(TABLE(init_yp3a2));
     if (panel_init(c)) return 1;
     /* Final standalone 36=c0 orientation. */
     if (lcd_command_raw(DCS_MADCTL) || lcd_data_raw(MADCTL_FINAL)) return 1;
@@ -624,54 +656,168 @@ static void controller_config(void)
 /* Board detection, before the panel's first start. The panels' ID
  * registers read nothing back on these boards (no read strobe).
  *
- * First the stock partition table at flash 0xd000, which Rockbox never
+ * First the board flag an installer wrote (board_flag()), then the stock
+ * partition table at flash 0xd000, which Rockbox never
  * writes: its firmware entry (from stock firmware) gives "FIRM", 0xe000,
  * then the stock firmware's length, which differs per board. */
 #define STOCK_FIRM_ENTRY    ((const volatile uint32_t *)0xc0d010u)  /* XIP */
 #define STOCK_FIRM_TAG      0x4d524946u                             /* "FIRM" */
-#define STOCK_YP3_OR_A      (-2)    /* a build both boards shipped: measured */
-static const struct { uint32_t len; int board; } stock_firm[] = {
+/* Not listed: 0x178418, a later YP3 build that has also been found on a
+ * YP3-A (the table keeps the length of the stock last installed): it is
+ * measured. */
+static const struct stock_firm {
+    uint32_t len;
+    enum yp3_board board;
+    bool cell_unknown;      /* charges as a board no stock build names */
+} stock_firm[] = {
     { 0x192b18u, YP3_BOARD_YP3 },
     { 0x192570u, YP3_BOARD_YP3 },      /* the Genai GN-408's stock */
-    { 0x178418u, STOCK_YP3_OR_A },     /* on a YP3 and on YP3-As */
+    { 0x194880u, YP3_BOARD_YP3 },      /* 2.0.46, with a 0x500 boot header (below) */
     { 0x174190u, YP3_BOARD_YP3S },
     { 0x174270u, YP3_BOARD_YP3S },     /* the black YP3-S's stock */
     { 0x1713a8u, YP3_BOARD_YP3S },     /* a third YP3-S stock build */
     { 0x1b9550u, YP3_BOARD_YP3A },
     { 0x1b1a00u, YP3_BOARD_YP3A },     /* a YP3-A board in a YP3-S case */
+    { 0x1b1b28u, YP3_BOARD_YP3A, true },   /* with micro-USB; its ladder idles
+                                            * at 0xd87, below a YP3's */
+    { 0x1b1d40u, YP3_BOARD_YP3A, true },   /* rockbox issue 56's */
     { 0x17b6f8u, YP3_BOARD_YP3V },
+    { 0x192868u, YP3_BOARD_YP3C },     /* rockbox issue 60's (F-0317) */
+    { 0x194b40u, YP3_BOARD_YP3C, true },   /* a second YP3-C stock build */
+    { 0x1cb8c0u, YP3_BOARD_YP3A2, true },   /* rockbox issue 65's (F-0324): its
+                                            * stock charges at 200 */
 };
 
 /* Then, for a table not listed, the boot loader's header word at flash 0x1c
  * (from stock firmware, F-0257): 0x500 on the YP3-V, 0x400 on the other
- * boards. */
+ * boards. Not proof: a YP3 has come with 0x500 too (F-0316; listed above). */
 #define BOOT_HEADER_1C      (*(const volatile uint32_t *)0xc0001cu) /* XIP */
 #define BOOT_HEADER_1C_YP3V 0x500u
 
-static int stock_board(uint32_t *len)
+/* stock_firm[]'s entry for the table's FIRM length (*LEN, 0 without a FIRM
+ * entry), or NULL. */
+static const struct stock_firm *listed_stock(uint32_t *len)
 {
     *len = 0;
     if (STOCK_FIRM_ENTRY[0] == STOCK_FIRM_TAG && STOCK_FIRM_ENTRY[1] == 0xe000u) {
         *len = STOCK_FIRM_ENTRY[2];
         for (unsigned i = 0; i < sizeof stock_firm / sizeof stock_firm[0]; i++)
             if (stock_firm[i].len == *len)
-                return stock_firm[i].board;
+                return &stock_firm[i];
     }
-    if (BOOT_HEADER_1C == BOOT_HEADER_1C_YP3V)
-        return YP3_BOARD_YP3V;
-    return -1;
+    return NULL;
+}
+
+/* The board flag an installer (rockslop) writes when the stock firmware
+ * names one model or its user picked one: flash 0x1FB000, outside every
+ * image, 0x24 bytes, little-endian: "RSLPFLAG", u16 version 1, u8 how the
+ * model was chosen, a spare byte, u32 the partition table's FIRM length
+ * when it was written, the board id (16 bytes ASCII, NUL-padded), then the
+ * CRC-32 of the 0x20 bytes before it. It names the board before anything
+ * else does: the table names the stock build last installed, which can be
+ * another board's. Ignored when the table's FIRM length has changed since
+ * (stock reinstalled) or the id isn't one this image runs. */
+#define BOARD_FLAG          ((const volatile uint8_t *)0xdfb000u)   /* XIP */
+#define BOARD_FLAG_SIZE     0x24u
+#define BOARD_FLAG_VERSION  1u
+#define BOARD_FLAG_HOW_STOCK 1u     /* "how": a stock build it knows names it */
+static const struct { char id[16]; enum yp3_board board; } flag_ids[] = {
+    { "yp3",   YP3_BOARD_YP3 },
+    { "yp3-s", YP3_BOARD_YP3S },
+    { "yp3-a", YP3_BOARD_YP3A },
+    { "yp3-v", YP3_BOARD_YP3V },
+    { "yp3-c", YP3_BOARD_YP3C },
+    { "yp3-a2", YP3_BOARD_YP3A2 },
+};
+
+static uint32_t le32(const uint8_t *p)
+{
+    return p[0] | p[1] << 8 | p[2] << 16 | (uint32_t)p[3] << 24;
+}
+
+/* The flag as the flash holds it (*F), and its board for a table holding
+ * FIRM length LEN, or -1. */
+static int board_flag(uint32_t len, struct yp3_board_flag *f)
+{
+    uint8_t b[BOARD_FLAG_SIZE];
+    int board = -1;
+    for (unsigned i = 0; i < BOARD_FLAG_SIZE; i++)
+        b[i] = BOARD_FLAG[i];
+    memset(f, 0, sizeof *f);
+    if (memcmp(b, "RSLPFLAG", 8)) {
+        f->ignored = "none";
+        return -1;
+    }
+    f->version = b[8] | b[9] << 8;
+    f->how = b[0x0a];
+    f->firm_len = le32(b + 0x0c);
+    if (f->version != BOARD_FLAG_VERSION)
+        f->ignored = "version";
+    else if (le32(b + 0x20) != ~crc_32r(b, 0x20, ~0u))
+        f->ignored = "CRC";
+    else if (f->firm_len != len)
+        f->ignored = "FIRM length";
+    else {
+        f->ignored = "id";
+        for (unsigned i = 0; i < ARRAYLEN(flag_ids); i++)
+            if (!memcmp(b + 0x10, flag_ids[i].id, sizeof flag_ids[i].id)) {
+                f->ignored = NULL;
+                board = flag_ids[i].board;
+            }
+    }
+    for (unsigned i = 0; i < sizeof f->id - 1 && b[0x10 + i]; i++)
+        f->id[i] = b[0x10 + i] >= 0x20 && b[0x10 + i] < 0x7f ? b[0x10 + i] : '?';
+    return board;
 }
 
 /* From the flash alone, before the panel's first start (so a refused cold
- * start still knows the board). */
+ * start still knows the board): the flag, else the list, else the YP3-V's
+ * boot loader. A known stock build names the board when the list does
+ * (the flag agreeing) or the flag was written from one; any other board
+ * may be another model, so it charges at the family's lowest current
+ * (power-yp3.c), as does one listed as cell_unknown, whatever its flag. */
 static int flash_board = -1;
 static uint32_t flash_len;
+static bool flash_flag;
+static unsigned flash_how;
+static enum yp3_board_source board_source = YP3_SOURCE_MEASURED;
+bool yp3_board_known;
 
 static void board_from_flash(void)
 {
-    flash_board = stock_board(&flash_len);
+    struct yp3_board_flag f;
+    const struct stock_firm *stock = listed_stock(&flash_len);
+    int listed = stock ? (int)stock->board : -1;
+    int flag = board_flag(flash_len, &f);
+
+    if (f.ignored && strcmp(f.ignored, "none"))
+        dev_log("board flag ignored: %s (version %u, FIRM length %06lx, id %s)",
+                f.ignored, f.version, (unsigned long)f.firm_len, f.id);
+    flash_flag = flag >= 0;
+    flash_how = flash_flag ? f.how : 0;
+    flash_board = flash_flag ? flag : listed;
+    board_source = flash_flag ? YP3_SOURCE_FLAG : YP3_SOURCE_STOCK;
+    yp3_board_known = flash_flag ? flash_how == BOARD_FLAG_HOW_STOCK || flag == listed
+                                 : listed >= 0;
+    if (stock && stock->cell_unknown)
+        yp3_board_known = false;
+    if (flash_board < 0) {
+        board_source = YP3_SOURCE_MEASURED;
+        if (BOOT_HEADER_1C == BOOT_HEADER_1C_YP3V) {
+            flash_board = YP3_BOARD_YP3V;
+            board_source = YP3_SOURCE_BOOT;
+        }
+    }
     if (flash_board >= 0)
         yp3_board_id = flash_board;
+}
+
+void yp3_board_info(struct yp3_board_info *info)
+{
+    info->source = board_source;
+    const struct stock_firm *stock = listed_stock(&info->table_len);
+    info->listed = stock ? (int)stock->board : -1;
+    board_flag(info->table_len, &info->flag);
 }
 
 /* An unknown table (another stock version) falls back to measurements
@@ -682,30 +828,13 @@ static void board_from_flash(void)
  *    board; wait for idle, and take the YP3 if it never comes.
  *  - on a switch board, the panel's tearing-effect output: the YP3-A's
  *    module wires it (to GPIO1.19), a pulse a frame. So does the YP3's
- *    (2026-12-18: 6 edges in 50 ms), so a table that is the YP3's or the
- *    YP3-A's also needs the YP3-A's card detect:
- *  - GPIO3.12: the YP3-A's card detect, low with a card in under either
- *    pull; the YP3's Left/Right keys, which leave it to the pull at rest
- *    (F-0297). */
+ *    (2026-12-18: 6 edges in 50 ms), which is why a YP3 without a card
+ *    comes up as a YP3-A here. */
 #define LADDER_IDLE_MIN     0xd00u  /* below: a key is held */
 #define LADDER_SWITCH_IDLE  0xfa0u  /* at or above: a switch board */
 #define LADDER_WAIT_MS      1000u
 #define TE_WATCH_US         50000u  /* the YP3-A's panel: 12 edges in 50 ms */
 #define TE_EDGES            2u
-
-/* GPIO3.12 low under the pull-up and the pull-down. Leaves the pull-down,
- * which a card in on the YP3-A draws nothing against; the YP3's key scan
- * sets its own pulls. */
-static bool card_detect_low(void)
-{
-    bool low;
-    yp3_pin_config(PIN_OWNER_KEYS, PIN_KEY_LR_PULLUP);
-    sl6801_udelay(1000);
-    low = !(REG(PIN_KEY_LR_INPUT) & PIN_KEY_LR_BIT);
-    yp3_pin_config(PIN_OWNER_KEYS, PIN_KEY_LR_PULLDOWN);
-    sl6801_udelay(1000);
-    return low && !(REG(PIN_KEY_LR_INPUT) & PIN_KEY_LR_BIT);
-}
 
 static uint32_t ladder_idle(void)
 {
@@ -745,7 +874,6 @@ static int detect_board(struct cold_ctx *c, bool *started)
 {
     uint32_t raw = 0;
     unsigned edges = 0;
-    int card = -1;
 
     *started = false;
     if (flash_board < 0 && (raw = ladder_idle()) >= LADDER_SWITCH_IDLE) {
@@ -754,21 +882,19 @@ static int detect_board(struct cold_ctx *c, bool *started)
         if (panel_restart(c) || lcd_command_raw(DCS_TEAR_ON) || lcd_data_raw(0))
             return 1;
         edges = te_edges();
-        if (edges >= TE_EDGES && flash_board == STOCK_YP3_OR_A)
-            card = card_detect_low();
-        if (edges >= TE_EDGES && card)
+        if (edges >= TE_EDGES)
             yp3_board_id = YP3_BOARD_YP3A;
-        else if (flash_board == STOCK_YP3_OR_A)
-            yp3_board_id = YP3_BOARD_YP3;
         else
             *started = true;
     }
 #ifdef YP3_DEV
-    static const char *const names[] = { "YP3", "YP3-S", "YP3-A", "YP3-V" };
-    dev_log("board: %s (stock firmware %06lx, boot header %03lx, key ladder "
-            "%03lx, TE edges %u, card detect %d)", names[yp3_board_id],
-            (unsigned long)flash_len, (unsigned long)BOOT_HEADER_1C,
-            (unsigned long)raw, edges, card);
+    static const char *const names[] = { "YP3", "YP3-S", "YP3-A", "YP3-V",
+                                        "YP3-C", "YP3-A2" };
+    dev_log("board: %s (%s, how %u, %s by stock, stock firmware %06lx, boot "
+            "header %03lx, key ladder %03lx, TE edges %u)", names[yp3_board_id],
+            flash_flag ? "flag" : "no flag", flash_how,
+            yp3_board_known ? "named" : "not named", (unsigned long)flash_len,
+            (unsigned long)BOOT_HEADER_1C, (unsigned long)raw, edges);
 #endif
     return 0;
 }
@@ -791,6 +917,10 @@ static int cold_start(void)
     yp3_pin_config(PIN_OWNER_KEYS, PIN_KEY_LADDER);
     for (unsigned i = 0; i < sizeof lcd_pins / sizeof lcd_pins[0]; ++i)
         yp3_pin_config(PIN_OWNER_LCD, lcd_pins[i]);
+    if (yp3_board() == YP3_BOARD_YP3A2) {
+        yp3_pin_config(PIN_OWNER_LCD, PIN_LCD_LOW_YP3A2);
+        yp3_pin_config(PIN_OWNER_LCD, PIN_LCD_RESET_YP3A2);
+    }
 
     if (!sl6801_clock_gate_enable(CLK_GATE_ID_LCD)) return 1;
     /* Enable source 8 (96 MHz), select it for selector 0x3f, divide by 6
@@ -879,7 +1009,7 @@ static long lcd_slept_tick;
  * 1/2), then `fe ff`; the switch boards' panels take it plainly. */
 static int panel_page_command(uint8_t command)
 {
-    if (yp3_board_switch())
+    if (yp3_board_st7735())
         return push_command(command);
     return push_command(GC_INTER_REG_EN1) || push_command(GC_INTER_REG_EN2) ||
            push_command(command) ||

@@ -178,14 +178,15 @@ ifeq ($(MODELNAME),yp3)
 # of the old per-library table for their libraries. They all load into the
 # 128 KiB module arena; at -O2 alac alone grew by 4 KB. codeclib's FFT also
 # runs from the arena (ICODE); at -O2 it grew by 2.6 KB, past wma's XIP
-# flash slot
+# flash slot. libm4a, which only reads tables, stays at -Os: at -O3 its
+# fragments.c does not fit aac's slot and takes alac's seek index
 CODECFLAGS += -Os
 $(CODECLIB) $(A52LIB) $(ASAPLIB) $(ATRACLIB) $(AYLIB) $(COOKLIB) $(GBSLIB) \
     $(HESLIB) $(KSSLIB) $(MADLIB) $(MUSEPACKLIB) $(NSFLIB) $(PCMSLIB) \
     $(SGCLIB) $(SPCLIB) $(VGMLIB) $(WMAPROLIB) $(WMAVOICELIB) : CODECFLAGS += -O1
 $(ALACLIB) $(ASFLIB) $(FAADLIB) $(FFMPEGFLACLIB) $(OPUSLIB) $(SPEEXLIB) \
     $(TREMORLIB) $(TTALIB) $(WMALIB) : CODECFLAGS += -O2
-$(AYUMILIB) $(DEMACLIB) $(M4ALIB) $(RMLIB) $(EMU2413LIB) $(WAVPACKLIB) \
+$(AYUMILIB) $(DEMACLIB) $(RMLIB) $(EMU2413LIB) $(WAVPACKLIB) \
     $(CRSID) : CODECFLAGS += -O3
 ifneq ($(APP_TYPE),sdl-sim)     # the simulator has no codec flash
 include $(FIRMDIR)/target/arm/sl6801/xip-codecs/xip-codecs.make

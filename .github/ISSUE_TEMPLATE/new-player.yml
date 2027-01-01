@@ -31,14 +31,30 @@ body:
     validations:
       required: true
 
-  - type: textarea
+  - type: upload
     id: kit
     attributes:
-      label: Triage kit
+      label: Triage kit (the file itself)
       description: |
-        Drag in the `triage-....zip` rockslop saved. It holds a copy of your player's firmware and its
-        settings, including its Bluetooth address. If you'd rather not post that publicly, email it to
-        rockslop@jayd.ml instead, with this issue's number in the subject, and say so here.
+        Drag the `triage-....zip` that rockslop saved into this box, or click the box and pick the file. Typing
+        its name doesn't send it. It holds a copy of your player's firmware and its settings, including its
+        Bluetooth address, and this page is public.
+    validations:
+      required: false
+      accept: ".zip"
+
+  - type: dropdown
+    id: kit-sent
+    attributes:
+      label: Where is the kit?
+      description: |
+        If you'd rather not post it publicly, email it to rockslop@jayd.ml, with this issue's number in the subject.
+      options:
+        - "I dragged the file in above, and its name shows there"
+        - "I'll email it"
+        - "I couldn't run Triage, so there is none"
+    validations:
+      required: true
 
   - type: dropdown
     id: download-mode

@@ -22,6 +22,7 @@
 #include "lcd.h"
 #include "power.h"
 #include "gpio-yp3.h"
+#include "board-yp3.h"
 #include "mmio-sl6801.h"
 
 /* ------------------------------------------------------------------ */
@@ -259,6 +260,10 @@ uint32_t read_op(struct op *op, uint32_t address)
     return REG(address);
 }
 
+/* The YP3-A2's stock firmware uses the card on one line (F-0326); whether the
+ * other three are wired is not known, so card_first_start() tries them. */
+static bool one_bit_bus;
+
 static int wait_command(struct op *op)
 {
     for (uint32_t i = 0; i < PHASE_LIMIT(op); ++i) {
@@ -453,7 +458,7 @@ static int dma_transfer(uint32_t lba, uint8_t *buf, unsigned n, bool write)
     bool fault = false, narrow = false;
     if (dev_sd_fault & DEV_SD_FAULT_COUNT) {
         if (dev_sd_fault & DEV_SD_FAULT_NARROW) {
-            if (!write) {
+            if (!write && !one_bit_bus) {
                 narrow = true;
                 REG(SD_WIDTH) &= ~SD_WIDTH_4BIT;
             }
@@ -841,11 +846,13 @@ static int cold_prepare(void)
         if (status) return status;
     }
     /* 4-bit bus: ACMD6(2), then the host width bit. */
-    status = cold_command(55, rca << RCA_SHIFT, true, &response);
-    if (status) return status;
-    status = cold_command(6, ACMD6_BUS_4BIT, true, &response);
-    if (status) return status;
-    REG(SD_WIDTH) |= SD_WIDTH_4BIT;
+    if (!one_bit_bus) {
+        status = cold_command(55, rca << RCA_SHIFT, true, &response);
+        if (status) return status;
+        status = cold_command(6, ACMD6_BUS_4BIT, true, &response);
+        if (status) return status;
+        REG(SD_WIDTH) |= SD_WIDTH_4BIT;
+    }
     status = cold_command(13, rca << RCA_SHIFT, true, &response);
     if (status) return status;
     if ((response & R1_READY) == 0u ||
@@ -910,7 +917,7 @@ static int card_init(void);
 
 static bool card_restart_due;
 
-static int card_restart(void)
+static void controller_quiet(void)
 {
     /* The reset stops the controller's side of a data phase still under
      * way; then everything it raised is acknowledged (but bit 31, which no
@@ -922,6 +929,11 @@ static int card_restart(void)
         if ((REG(SD_CTRL) & SD_CTRL_BIT2) == 0u)
             break;
     REG(SD_EVENT) = REG(SD_EVENT) & ~SD_EVENT_BIT31;
+}
+
+static int card_restart(void)
+{
+    controller_quiet();
     return card_init();
 }
 
@@ -956,6 +968,23 @@ static int card_init(void)
 #ifdef YP3_DEV
     if (rc != 0 && !sd_retrying)
         dev_log("sd init: rc %d", rc);
+#endif
+    return rc;
+}
+
+/* At boot, before anything uses the bounce buffer */
+static int card_first_start(void)
+{
+    int rc = card_init();
+    if (rc == 0 && yp3_board() == YP3_BOARD_YP3A2 && !one_bit_bus &&
+        dma_transfer(0, (uint8_t *)bounce, 1, false) != 0) {
+        one_bit_bus = true;
+        controller_quiet();
+        rc = card_init();
+    }
+#ifdef YP3_DEV
+    if (rc == 0)
+        dev_log("sd bus: %u bit", one_bit_bus ? 1 : 4);
 #endif
     return rc;
 }
@@ -1012,7 +1041,7 @@ static void wait_for_card(void)
             off_tick = current_tick + NO_CARD_OFF_S * HZ;
         else if (TIME_AFTER(current_tick, off_tick))
             power_off();
-    } while (card_init() != 0);
+    } while (card_first_start() != 0);
 #ifdef YP3_DEV
     sd_retrying = false;
 #endif
@@ -1026,7 +1055,7 @@ int sd_init(void)
     if (sd_state == STATE_FAILED)
         return -EIO;
     mutex_init(&sd_mutex);
-    if (card_init() != 0)
+    if (card_first_start() != 0)
         wait_for_card();
     card_info.initialized = 1;
     card_info.blocksize = SD_BLOCK_SIZE;

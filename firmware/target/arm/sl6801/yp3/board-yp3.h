@@ -10,20 +10,33 @@
  *    Vol+, Vol-, Up and the centre key on the key ladder, Down, Left and
  *    Right on a second ladder (ADC channel 0, GPIO1.30, the others'
  *    amplifier enable); its amplifier enable on GPIO1.6.
- * One image runs on all four: the panel driver detects the board before
+ *  - YP3-A2 (rockbox issue 65): a YP3-A from outside, but another board. The
+ *    panel's reset is on GPIO1.4, with GPIO1.10 held low, its init list and
+ *    its key ladder are its own (F-0324 to F-0326). No unit has run Rockbox
+ *    yet. Only the flash names it: the installer's flag or its stock build,
+ *    never a measurement.
+ * One image runs on all of them: the panel driver detects the board before
  * its first start (lcd-yp3.c), before anything else asks. -DYP3_VARIANT_S or
  * -DYP3_VARIANT_A fixes the board at build time instead (bring-up), and
  * keeps only that board's code and tables. */
 #ifndef BOARD_YP3_H
 #define BOARD_YP3_H
 
+#include <stdbool.h>
+#include <stdint.h>
+
 enum yp3_board {
     YP3_BOARD_YP3,
     YP3_BOARD_YP3S,
     YP3_BOARD_YP3A,
     YP3_BOARD_YP3V,
+    YP3_BOARD_YP3C,
+    YP3_BOARD_YP3A2,
 };
 
+/* yp3_board_is_known(): whether a known stock build names the board (not
+ * a pick or a measurement, which may be wrong) and its cell is no unknown
+ * one; only then does it charge at its own current. */
 #if defined(YP3_VARIANT_A) || defined(YP3_VARIANT_S)
 static inline enum yp3_board yp3_board(void)
 {
@@ -33,6 +46,7 @@ static inline enum yp3_board yp3_board(void)
     return YP3_BOARD_YP3S;
 #endif
 }
+static inline bool yp3_board_is_known(void) { return true; }
 #elif defined(SIMULATOR)
 static inline enum yp3_board yp3_board(void)
 {
@@ -42,18 +56,57 @@ static inline enum yp3_board yp3_board(void)
     return YP3_BOARD_YP3;               /* nothing to detect */
 #endif
 }
+static inline bool yp3_board_is_known(void) { return true; }
 #else
 extern enum yp3_board yp3_board_id;     /* lcd-yp3.c; YP3 until detected */
+extern bool yp3_board_known;            /* lcd-yp3.c */
 static inline enum yp3_board yp3_board(void)
 {
     return yp3_board_id;
 }
+static inline bool yp3_board_is_known(void)
+{
+    return yp3_board_known;
+}
+
+/* What told the board at start, and what the flash holds now, for
+ * System > Debug > View HW info (lcd-yp3.c). */
+enum yp3_board_source {
+    YP3_SOURCE_FLAG,        /* the installer's board flag */
+    YP3_SOURCE_STOCK,       /* a stock build the list knows */
+    YP3_SOURCE_BOOT,        /* the YP3-V's boot loader */
+    YP3_SOURCE_MEASURED,    /* the key ladder and the panel's TE */
+};
+struct yp3_board_flag {
+    const char *ignored;    /* NULL: in use; else why not ("none": no flag) */
+    unsigned version;
+    unsigned how;           /* 1 stock build, 2 key test, 3 app pick, 4 CLI */
+    uint32_t firm_len;      /* the table's FIRM length when written */
+    char id[17];
+};
+struct yp3_board_info {
+    enum yp3_board_source source;
+    int listed;             /* the board the list names for the table, or -1 */
+    uint32_t table_len;     /* the table's FIRM length, 0 without one */
+    struct yp3_board_flag flag;
+};
+void yp3_board_info(struct yp3_board_info *info);
 #endif
 
-/* The two power-switch boards (ST7735-type panel, four-way key ladder). */
+/* The charge current the board gets, mA (power-yp3.c). */
+unsigned yp3_charge_current_ma(void);
+
+/* The YP3-S and YP3-A (panels in BGR order, inversion off) */
 static inline int yp3_board_switch(void)
 {
     return yp3_board() == YP3_BOARD_YP3S || yp3_board() == YP3_BOARD_YP3A;
+}
+
+/* An ST7735-type panel, not the YP3's GC9106: its image starts at column 0,
+ * row 0, and it sleeps on the plain commands. */
+static inline bool yp3_board_st7735(void)
+{
+    return yp3_board_switch() || yp3_board() == YP3_BOARD_YP3A2;
 }
 
 #endif

@@ -70,6 +70,46 @@ typedef struct
     uint32_t stsc_i, next_first, per_chunk;
 } chunk_place_t;
 
+#ifdef HAVE_MP4_FRAGMENTS
+/* The frames in the fragments that follow the moov: see fragments.c.  Times
+ * are in the track's timescale, from the start of the track. */
+typedef struct
+{
+    bool present;
+    bool has_tfdt;              /* each fragment says when it starts */
+    bool ended;                 /* no more runs from pos on */
+
+    /* from the moov */
+    uint32_t track_id;
+    uint32_t timescale;
+    uint32_t trex_duration, trex_size;  /* of a frame, if nothing else says */
+
+    uint32_t first;             /* the first moof */
+    uint64_t table_time;        /* how long the moov's own frames play */
+    uint64_t time_base;         /* what a tfdt counts from */
+
+    uint32_t pos;               /* the next box to read */
+    uint32_t moof;              /* the moof and traf it is in, if any: */
+    uint32_t base;              /*   what data offsets are from */
+    uint32_t data_next;         /*   the next run's data, 0 if after the last */
+    uint32_t duration, size;    /*   of each frame, unless the run says */
+    uint64_t time;              /*   when the next frame starts, in a seek */
+
+    /* the run being played */
+    uint32_t run_flags;
+    uint32_t run_entries;       /* where its table is, */
+    uint32_t run_entry;         /* with this many bytes a frame */
+    uint32_t run_count;
+    uint32_t run_offset;        /* where its data is */
+    uint32_t run_last_duration;
+    uint32_t run_frame;         /* its first frame: go to run_offset for it */
+    uint32_t run_end;           /* the frame after its last */
+    uint32_t end_duration;      /* of the last frame of the run before */
+
+    uint32_t last_frame, last_pos;  /* m4a_more_frames() was last asked for */
+} m4a_fragments_t;
+#endif
+
 typedef struct
 {
     uint16_t num_channels;
@@ -97,12 +137,18 @@ typedef struct
 
     /* If there was not room for all of them, lookup_table[] has those for
      * frames lookup_first up to lookup_end, with room for lookup_room, and
-     * is filled again from the file when playback leaves them: see
-     * m4a_lookup_refill().  lookup_next is where they stopped. */
+     * is filled again from the file when playback leaves them, or a seek
+     * in an index of chunks does: see m4a_lookup_refill().  lookup_next is
+     * where they stopped. */
     uint32_t lookup_first;
     uint32_t lookup_end;
     uint32_t lookup_room;
     chunk_place_t lookup_next;
+#ifdef HAVE_MP4_LONG_FILES
+    /* Chunks do not all follow straight on from the one before.  Without
+     * gaps playback does not need the table. */
+    bool lookup_gaps;
+#endif
     stream_t *stream;
 
     time_to_sample_t *time_to_sample;
@@ -122,6 +168,9 @@ typedef struct
 
     int mdat_offset;
     uint32_t mdat_len;
+#ifdef HAVE_MP4_FRAGMENTS
+    m4a_fragments_t frag;
+#endif
 #if 0
     void *mdat;
 #endif
@@ -171,5 +220,46 @@ unsigned int m4a_seek_raw (demux_res_t* demux_res, stream_t* stream,
 int m4a_check_sample_offset(demux_res_t *demux_res, uint32_t frame, uint32_t *start);
 void m4a_lookup_refill(demux_res_t *demux_res, stream_t *stream,
                        uint32_t frame);
+#ifdef HAVE_MP4_LONG_FILES
+bool m4a_lookup_fill(demux_res_t *res, stream_t *stream, uint32_t frame);
+uint32_t m4a_chunk_frame(demux_res_t *res, stream_t *stream,
+                         uint32_t file_loc);
+#endif
+
+/* The duration of the last frame in the tables: frame_samples if the table
+ * of them did not fit in memory. */
+#define M4A_TABLE_LAST_DURATION(res, frame_samples) \
+    (((res)->num_time_to_samples > 0 && (res)->time_to_sample) ? \
+     (res)->time_to_sample[(res)->num_time_to_samples - 1].sample_duration : \
+     (frame_samples))
+
+/* m4a_more_frames(): whether there is a frame with this number to play, to
+ * be asked once for each frame, in turn.
+ * m4a_is_last_frame(): whether the frame just played, with the stream at the
+ * end of it, was the last.
+ * m4a_last_frame_duration(): and if so, how many PCM samples it is of. */
+#ifdef HAVE_MP4_FRAGMENTS
+bool m4a_more_frames(demux_res_t *res, stream_t *stream, uint32_t frame);
+bool m4a_is_last_frame(demux_res_t *res, stream_t *stream, uint32_t frame);
+uint32_t m4a_last_frame_duration(demux_res_t *res, stream_t *stream,
+                                 uint32_t frame, uint32_t frame_samples);
+
+bool m4a_fragments_init(demux_res_t *res, stream_t *stream, uint32_t pos);
+void m4a_fragments_rewind(demux_res_t *res);
+bool m4a_fragments_seek(demux_res_t *res, stream_t *stream,
+                        uint64_t sound_sample_loc,
+                        uint64_t *sound_samples_done,
+                        uint32_t *current_sample, uint32_t *ret);
+bool m4a_fragments_seek_raw(demux_res_t *res, stream_t *stream,
+                            uint32_t file_loc, uint64_t *sound_samples_done,
+                            uint32_t *current_sample, uint32_t *ret);
+#else
+#define m4a_more_frames(res, stream, frame) \
+    ((frame) < (res)->num_sample_byte_sizes)
+#define m4a_is_last_frame(res, stream, frame) \
+    ((frame) == (res)->num_sample_byte_sizes - 1)
+#define m4a_last_frame_duration(res, stream, frame, frame_samples) \
+    M4A_TABLE_LAST_DURATION(res, frame_samples)
+#endif
 
 #endif /* STREAM_H */

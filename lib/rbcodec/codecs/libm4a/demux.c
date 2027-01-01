@@ -60,29 +60,23 @@ typedef struct
     /* and of the others, as many as there is room for */
     uint32_t other_first[OTHER_TRACKS_MAX], other_last[OTHER_TRACKS_MAX];
     int num_other;
+#ifdef HAVE_MP4_FRAGMENTS
+    uint32_t track_id, timescale;       /* of the track being read */
+#endif
+#ifdef HAVE_MP4_LONG_FILES
+    uint32_t duration;                  /* the same, 0 if not known */
+    uint32_t audio_duration;            /* of the track played */
+#endif
 } qtmovie_t;
 
 
 /* chunk handlers */
 static void read_chunk_ftyp(qtmovie_t *qtmovie, size_t chunk_len)
 {
-    size_t size_remaining = chunk_len - 8;
-
-    // filetype (supported ignore case values: m4a, m4b, mp42, 3gp6, qt, isom)
-    char filetype[4];
-    stream_read(qtmovie->stream, 4, filetype);
-    size_remaining-=4;
-
-    /* minor_ver = */ stream_read_uint32(qtmovie->stream);
-    size_remaining-=4;
-
-    /* compatible brands */
-    while (size_remaining)
-    {
-        /* unused */
-        /*fourcc_t cbrand =*/ stream_read_uint32(qtmovie->stream);
-        size_remaining-=4;
-    }
+    /* The file type, its minor version and the compatible brands are
+       not used, and stepping over them copes with a size that is not
+       a whole number of brands. */
+    stream_skip(qtmovie->stream, chunk_len - 8);
 }
 
 static uint32_t mp4ff_read_mp4_descr_length(stream_t* stream)
@@ -307,6 +301,11 @@ static bool read_chunk_stsd(qtmovie_t *qtmovie, size_t chunk_len)
     return got_codec_data;
 }
 
+#ifdef HAVE_MP4_LONG_FILES
+/* The most entries the table of frame durations can have to be kept. */
+#define TIMES_MAX 1024
+#endif
+
 static bool read_chunk_stts(qtmovie_t *qtmovie, size_t chunk_len)
 {
     unsigned int i;
@@ -326,6 +325,11 @@ static bool read_chunk_stts(qtmovie_t *qtmovie, size_t chunk_len)
     size_remaining -= 4;
 
     qtmovie->res->num_time_to_samples = numentries;
+#ifdef HAVE_MP4_LONG_FILES
+    if (numentries > TIMES_MAX)         /* see even_durations() */
+        qtmovie->res->time_to_sample = NULL;
+    else
+#endif
     qtmovie->res->time_to_sample = malloc(numentries * sizeof(*qtmovie->res->time_to_sample));
     if (qtmovie->res->time_to_sample && numentries > 1)
     {
@@ -350,12 +354,28 @@ static bool read_chunk_stts(qtmovie_t *qtmovie, size_t chunk_len)
     }
 
     DEBUGF("stts numentires %d, size: %ld\n", numentries, numentries * sizeof(*qtmovie->res->time_to_sample));
+#ifdef HAVE_MP4_LONG_FILES
+    for (i = 0; i < numentries; )
+    {
+        time_to_sample_t *t = &qtmovie->res->time_to_sample[i];
+        unsigned int n = numentries - i > 512 ? 512 : numentries - i;
+
+        stream_read(qtmovie->stream, n * sizeof(*t), t);
+        size_remaining -= n * sizeof(*t);
+        for (i += n; n; n--, t++)
+        {
+            t->sample_count = betoh32(t->sample_count);
+            t->sample_duration = betoh32(t->sample_duration);
+        }
+    }
+#else
     for (i = 0; i < numentries; i++)
     {
         qtmovie->res->time_to_sample[i].sample_count = stream_read_uint32(qtmovie->stream);
         qtmovie->res->time_to_sample[i].sample_duration = stream_read_uint32(qtmovie->stream);
         size_remaining -= 8;
     }
+#endif
 
     if (size_remaining)
     {
@@ -392,6 +412,11 @@ static bool read_chunk_stsz(qtmovie_t *qtmovie, size_t chunk_len)
 
     numsizes = stream_read_uint32(qtmovie->stream);
     size_remaining -= 4;
+#ifdef HAVE_MP4_FRAGMENTS
+    /* Frames that are not there would hold up those in the fragments. */
+    if (numsizes > size_remaining / 4)
+        numsizes = size_remaining / 4;
+#endif
 
     /* The sizes are not kept: build_seek_index() reads them from here. */
     qtmovie->res->num_sample_byte_sizes = numsizes;
@@ -568,7 +593,14 @@ static bool other_tracks_interleaved(const qtmovie_t *qtmovie)
  * too long for that to be quick gets the index of frames all the same.  So
  * does one whose chunks do not all fit, if another track has data among
  * them (other_tracks_interleaved()): playback needs every gap to step over
- * that data. */
+ * that data.
+ *
+ * With HAVE_MP4_LONG_FILES (players that take most of a minute over those
+ * tables) a file of more than SEEK_FRAMES_MAX frames has an index of chunks
+ * and none of its tables is read through: lookup_table[] is a window on the
+ * chunks, every one of them from some frame on, and m4a_lookup_fill() moves
+ * it to where a seek goes or, if there are gaps between chunks, playback has
+ * got to. */
 
 /* What to leave of the codec's heap for the decoder. */
 #define SEEK_INDEX_RESERVE 8192
@@ -582,6 +614,10 @@ static bool other_tracks_interleaved(const qtmovie_t *qtmovie)
 #endif
 /* The most frames a chunk to have, on average, for an index of chunks. */
 #define SEEK_CHUNK_FRAMES_MAX 16384
+#ifdef HAVE_MP4_LONG_FILES
+/* The most frames to have an index of frames: 12 minutes of AAC. */
+#define SEEK_FRAMES_MAX 32768
+#endif
 
 #define BE32(p) (((uint32_t)(p)[0] << 24) | ((uint32_t)(p)[1] << 16) | \
                  ((uint32_t)(p)[2] << 8) | (uint32_t)(p)[3])
@@ -1000,6 +1036,7 @@ static bool seek_index_pass(qtmovie_t *qtmovie, void *block, size_t size,
     return true;
 }
 
+#ifndef HAVE_MP4_LONG_FILES
 /* Put the first frame and the offset of every step'th chunk in table[].
  * Returns how many that was, or 0 if the file could not be read. */
 static uint32_t chunk_index_pass(qtmovie_t *qtmovie, sample_offset_t *table,
@@ -1033,116 +1070,201 @@ static uint32_t chunk_index_pass(qtmovie_t *qtmovie, sample_offset_t *table,
     }
     return n;
 }
+#endif
 
-static bool build_seek_index(qtmovie_t *qtmovie)
+#ifdef HAVE_MP4_LONG_FILES
+/* The chunk table by its runs of chunks with as many frames each. */
+struct chunk_runs
 {
-    demux_res_t *res = qtmovie->res;
-    int32_t resume_at = stream_tell(qtmovie->stream);
-    const uint32_t nframes = res->num_sample_byte_sizes;
+    stream_t *stream;
+    const demux_res_t *res;
+    chunk_place_t at;
+    const unsigned char *p;         /* the stsc entry at.stsc_i, in the */
+    size_t left;                    /* buffer: 0 after reading elsewhere */
+};
+
+/* How many chunks from at.chunk on have at.per_chunk frames each, or 0 at
+ * the end of the table and if it could not be read.  The caller moves
+ * at.chunk and at.frame on, past that many chunks at most. */
+static uint32_t chunk_run(struct chunk_runs *r)
+{
+    const demux_res_t *res = r->res;
+    const uint32_t nstsc = res->num_sample_to_chunks;
     const uint32_t nchunks = res->num_chunks;
-    uint32_t entries, gaps;
-    size_t size, scratch_size, tables;
-    unsigned char *scratch;
-    void *block;
 
-    res->seek_offsets = NULL;
-    res->num_seek_offsets = 0;
-    res->seek_step = 1;
-    res->lookup_table = NULL;
-    res->num_lookup_table = 0;
-    res->lookup_step = 0;
-    res->lookup_first = 0;
+    if (r->at.chunk > nchunks)
+        return 0;
+    while (r->at.chunk >= r->at.next_first && r->at.stsc_i < nstsc)
+    {
+        /* this entry and, for where it ends, the one after it */
+        const uint32_t more = nstsc - r->at.stsc_i;
+        const size_t need = more > 1 ? 24 : 12;
+
+        if (r->left < need)
+        {
+            const size_t want = more > 340 ? 4080 : 12 * more;
+            r->p = index_peek(r->stream, res->sample_to_chunk_offset +
+                                         12 * r->at.stsc_i, want, &r->left);
+            if (!r->p || r->left < need)
+                return 0;
+            if (r->left > want)
+                r->left = want;
+        }
+        r->at.per_chunk = BE32(r->p + 4);
+        r->at.next_first = more > 1 ? BE32(r->p + 12) : 0xffffffff;
+        r->at.stsc_i++;
+        r->p += 12;
+        r->left -= 12;
+    }
+    return (r->at.next_first <= nchunks ? r->at.next_first : nchunks + 1) -
+           r->at.chunk;
+}
+
+/* Fill lookup_table[] with every chunk from the one that frame is in for as
+ * many as there is room for, whether it follows on from the chunk before it
+ * or not.  Returns false, with none, if the file could not be read.
+ *
+ * Going from one table to the other can cost a refill of the playback
+ * buffer each time, and playback goes on meanwhile.  So each is read once:
+ * the frame counts up to the chunk wanted and of those from there, then the
+ * offsets of these. */
+bool m4a_lookup_fill(demux_res_t *res, stream_t *stream, uint32_t frame)
+{
+    const uint32_t nframes = res->num_sample_byte_sizes;
+    sample_offset_t *table = res->lookup_table;
+    struct chunk_runs r = { .stream = stream, .res = res,
+                            .at = res->lookup_next };
+    uint32_t run, chunk, n = 0, done;
+
+    /* all of the file from here, unless there is more than fits */
+    res->lookup_first = frame;
     res->lookup_end = 0xffffffff;
-    res->lookup_room = 0;
-
-    if (!nframes || !nchunks || !res->num_sample_to_chunks)
-        return true;                    /* nothing to seek in */
-
-    /* What there is, or what every frame and every chunk would take. */
-    codec_malloc_spare(&size);
-    size = size > SEEK_INDEX_RESERVE + 1024 ? size - SEEK_INDEX_RESERVE
-                                            : 1024;
-    /* Chunk tables too big for what is left over as scratch memory get up
-     * to an eighth of the index's, to be read in fewer pieces. */
-    tables = nchunks < size / 4 && res->num_sample_to_chunks < size / 12
-             ? 4 * nchunks + 12 * res->num_sample_to_chunks : size;
-    if (tables > SEEK_INDEX_RESERVE)
-    {
-        tables -= SEEK_INDEX_RESERVE;
-        size -= tables < size / 8 ? tables : size / 8;
-    }
-
-    if (nframes > SEEK_SIZES_MAX / 4 &&
-        nframes / nchunks <= SEEK_CHUNK_FRAMES_MAX &&
-        (!other_tracks_interleaved(qtmovie) ||
-         nchunks <= size / sizeof(sample_offset_t)))
-    {
-        /* too long to read every size: an index of chunks */
-        uint32_t step = 1;
-
-        entries = size / sizeof(sample_offset_t);
-        if (nchunks > entries)
-            step = (nchunks + entries - 1) / entries;
-        entries = (nchunks + step - 1) / step;
-        block = malloc(entries * sizeof(sample_offset_t));
-        scratch = codec_malloc_spare(&scratch_size);
-        if (!block || scratch_size < 256)
-        {
-            DEBUGF("no memory for the seek index\n");
-            return false;
-        }
-        res->num_lookup_table = chunk_index_pass(qtmovie, block, step,
-                                                 scratch, scratch_size);
-        if (!res->num_lookup_table)
-        {
-            DEBUGF("cannot read the tables for the seek index\n");
-            return false;
-        }
-        res->lookup_table = block;
-        res->lookup_step = step;
-        DEBUGF("seek index: %lu chunks, one in %lu\n",
-               (unsigned long)res->num_lookup_table, (unsigned long)step);
-
-        stream_seek(qtmovie->stream, resume_at);
-        return true;
-    }
-
-    if (nframes < size / sizeof(uint32_t) &&
-        nchunks < size / sizeof(sample_offset_t) &&
-        nframes * sizeof(uint32_t) + nchunks * sizeof(sample_offset_t) < size)
-    {
-        size = nframes * sizeof(uint32_t) + nchunks * sizeof(sample_offset_t);
-    }
-    size &= ~(sizeof(sample_offset_t) - 1);
-    block = malloc(size);
-    scratch = codec_malloc_spare(&scratch_size);
-    if (!block || scratch_size < 256)
-    {
-        DEBUGF("no memory for the seek index\n");
+    res->num_lookup_table = 0;
+    if (!res->lookup_room || frame >= nframes)
         return false;
-    }
 
-    /* The smallest step whose offsets fit beside a few gaps. */
-    gaps = nchunks < SEEK_GAPS_FIRST ? nchunks : SEEK_GAPS_FIRST;
-    entries = (size - gaps * sizeof(sample_offset_t)) / sizeof(uint32_t);
-    res->seek_step = (nframes + entries - 1) / entries;
-
-    if (!seek_index_pass(qtmovie, block, size, scratch, scratch_size) ||
-        !res->num_lookup_table ||
-        !res->num_seek_offsets)
+    /* The chunk the frame is in: on from where the last ones stopped, if
+     * that is not past it. */
+    if (r.at.chunk == 0 || r.at.frame > frame)
+        r.at = first_chunk;
+    for (;;)
     {
-        DEBUGF("cannot read the tables for the seek index\n");
-        return false;
+        run = chunk_run(&r);
+        if (!run)
+            return false;
+        if (r.at.per_chunk)
+        {
+            const uint32_t skip = (frame - r.at.frame) / r.at.per_chunk;
+            if (skip < run)
+            {
+                r.at.chunk += skip;
+                r.at.frame += skip * r.at.per_chunk;
+                break;
+            }
+        }
+        r.at.chunk += run;
+        r.at.frame += run * r.at.per_chunk;
     }
-    DEBUGF("seek index: %lu offsets, a frame in %lu, and %lu gaps\n",
-           (unsigned long)res->num_seek_offsets,
-           (unsigned long)res->seek_step,
-           (unsigned long)res->num_lookup_table);
 
-    stream_seek(qtmovie->stream, resume_at);
+    /* the first frame of each chunk from there */
+    chunk = r.at.chunk;
+    while (n < res->lookup_room && r.at.frame < nframes)
+    {
+        run = chunk_run(&r);
+        if (!run || !r.at.per_chunk)
+            break;                      /* no more, or none for now */
+        for (; run && n < res->lookup_room && r.at.frame < nframes; run--)
+        {
+            table[n++].sample = r.at.frame;
+            r.at.frame += r.at.per_chunk < nframes - r.at.frame ?
+                          r.at.per_chunk : nframes - r.at.frame;
+            r.at.chunk++;
+        }
+    }
+
+    /* and the offset of each */
+    for (done = 0; done < n; )
+    {
+        unsigned char raw[64 * 4];
+        const uint32_t want = n - done > 64 ? 64 : n - done;
+        uint32_t i;
+
+        if (chunk_offsets_load(stream, res, chunk + done, raw, want) != want)
+            return false;
+        for (i = 0; i < want; i++, done++)
+            table[done].offset = BE32(raw + 4 * i);
+    }
+    res->num_lookup_table = n;
+    if (!n)
+        return false;
+    res->lookup_first = table[0].sample;
+    if (r.at.chunk <= res->num_chunks && r.at.frame < nframes)
+    {
+        /* there are more: these end here */
+        res->lookup_end = r.at.frame;
+        res->lookup_next = r.at;
+    }
     return true;
 }
 
+/* The same during playback: the stream is left where it was. */
+void m4a_lookup_refill(demux_res_t *res, stream_t *stream, uint32_t frame)
+{
+    const uint32_t resume_at = stream->ci->curpos;
+
+    m4a_lookup_fill(res, stream, frame);
+    stream->ci->seek_buffer(resume_at);
+}
+
+/* The first frame of the last chunk that starts at file_loc or before it,
+ * 0 if none does. */
+uint32_t m4a_chunk_frame(demux_res_t *res, stream_t *stream,
+                         uint32_t file_loc)
+{
+    struct chunk_runs r = { .stream = stream, .res = res, .at = first_chunk };
+    uint32_t chunk = 1, above = res->num_chunks + 1, run;
+
+    while (above - chunk > 1)
+    {
+        const uint32_t mid = chunk + (above - chunk) / 2;
+        unsigned char offset[4];
+
+        if (!chunk_offsets_load(stream, res, mid, offset, 1))
+            return 0;
+        if (BE32(offset) > file_loc)
+            above = mid;
+        else
+            chunk = mid;
+    }
+
+    while ((run = chunk_run(&r)) && run <= chunk - r.at.chunk)
+    {
+        r.at.chunk += run;
+        r.at.frame += run * r.at.per_chunk;
+    }
+    return run ? r.at.frame + (chunk - r.at.chunk) * r.at.per_chunk : 0;
+}
+
+/* There was no memory for the table of frame durations.  One that long is
+ * not of frames that differ: it is from times that were rounded, to
+ * milliseconds for one, on the way to this file.  So all of them have the
+ * mean duration, if the track says how long it is. */
+static void even_durations(qtmovie_t *qtmovie)
+{
+    demux_res_t *res = qtmovie->res;
+    const uint32_t nframes = res->num_sample_byte_sizes;
+    const uint32_t each = (qtmovie->audio_duration + nframes / 2) / nframes;
+
+    if (!each || qtmovie->audio_duration > 0xffffffff - nframes)
+        return;
+    res->time_to_sample = malloc(sizeof(*res->time_to_sample));
+    if (!res->time_to_sample)
+        return;
+    res->time_to_sample->sample_count = nframes;
+    res->time_to_sample->sample_duration = each;
+    res->num_time_to_samples = 1;
+}
+#else
 /* Fill lookup_table[] again, with every chunk from the one that frame is in
  * for as many as there is room for, whether it follows on from the chunk
  * before it or not.  The stream is left where it was.
@@ -1241,6 +1363,150 @@ void m4a_lookup_refill(demux_res_t *res, stream_t *stream, uint32_t frame)
            (unsigned long)n);
 
     stream->ci->seek_buffer(resume_at);
+}
+#endif
+
+static bool build_seek_index(qtmovie_t *qtmovie)
+{
+    demux_res_t *res = qtmovie->res;
+    int32_t resume_at = stream_tell(qtmovie->stream);
+    const uint32_t nframes = res->num_sample_byte_sizes;
+    const uint32_t nchunks = res->num_chunks;
+    uint32_t entries, gaps;
+    size_t size, scratch_size, tables;
+    unsigned char *scratch;
+    void *block;
+
+    res->seek_offsets = NULL;
+    res->num_seek_offsets = 0;
+    res->seek_step = 1;
+    res->lookup_table = NULL;
+    res->num_lookup_table = 0;
+    res->lookup_step = 0;
+    res->lookup_first = 0;
+    res->lookup_end = 0xffffffff;
+    res->lookup_room = 0;
+
+    if (!nframes || !nchunks || !res->num_sample_to_chunks)
+        return true;                    /* nothing to seek in */
+
+#ifdef HAVE_MP4_LONG_FILES
+    if (!res->time_to_sample)
+        even_durations(qtmovie);
+
+    if (nframes > SEEK_FRAMES_MAX && nframes / nchunks <= SEEK_CHUNK_FRAMES_MAX)
+    {
+        codec_malloc_spare(&size);
+        entries = size > SEEK_INDEX_RESERVE + 1024 ?
+                  (size - SEEK_INDEX_RESERVE) / sizeof(sample_offset_t) :
+                  1024 / sizeof(sample_offset_t);
+        if (entries > nchunks)
+            entries = nchunks;
+        res->lookup_table = malloc(entries * sizeof(sample_offset_t));
+        if (!res->lookup_table)
+        {
+            DEBUGF("no memory for the seek index\n");
+            return false;
+        }
+        res->lookup_room = entries;
+        res->lookup_step = 1;
+        res->lookup_next = first_chunk;
+        res->lookup_gaps = other_tracks_interleaved(qtmovie);
+        if (!m4a_lookup_fill(res, qtmovie->stream, 0))
+        {
+            DEBUGF("cannot read the tables for the seek index\n");
+            return false;
+        }
+        stream_seek(qtmovie->stream, resume_at);
+        return true;
+    }
+#endif
+
+    /* What there is, or what every frame and every chunk would take. */
+    codec_malloc_spare(&size);
+    size = size > SEEK_INDEX_RESERVE + 1024 ? size - SEEK_INDEX_RESERVE
+                                            : 1024;
+    /* Chunk tables too big for what is left over as scratch memory get up
+     * to an eighth of the index's, to be read in fewer pieces. */
+    tables = nchunks < size / 4 && res->num_sample_to_chunks < size / 12
+             ? 4 * nchunks + 12 * res->num_sample_to_chunks : size;
+    if (tables > SEEK_INDEX_RESERVE)
+    {
+        tables -= SEEK_INDEX_RESERVE;
+        size -= tables < size / 8 ? tables : size / 8;
+    }
+
+#ifndef HAVE_MP4_LONG_FILES
+    if (nframes > SEEK_SIZES_MAX / 4 &&
+        nframes / nchunks <= SEEK_CHUNK_FRAMES_MAX &&
+        (!other_tracks_interleaved(qtmovie) ||
+         nchunks <= size / sizeof(sample_offset_t)))
+    {
+        /* too long to read every size: an index of chunks */
+        uint32_t step = 1;
+
+        entries = size / sizeof(sample_offset_t);
+        if (nchunks > entries)
+            step = (nchunks + entries - 1) / entries;
+        entries = (nchunks + step - 1) / step;
+        block = malloc(entries * sizeof(sample_offset_t));
+        scratch = codec_malloc_spare(&scratch_size);
+        if (!block || scratch_size < 256)
+        {
+            DEBUGF("no memory for the seek index\n");
+            return false;
+        }
+        res->num_lookup_table = chunk_index_pass(qtmovie, block, step,
+                                                 scratch, scratch_size);
+        if (!res->num_lookup_table)
+        {
+            DEBUGF("cannot read the tables for the seek index\n");
+            return false;
+        }
+        res->lookup_table = block;
+        res->lookup_step = step;
+        DEBUGF("seek index: %lu chunks, one in %lu\n",
+               (unsigned long)res->num_lookup_table, (unsigned long)step);
+
+        stream_seek(qtmovie->stream, resume_at);
+        return true;
+    }
+#endif
+
+    if (nframes < size / sizeof(uint32_t) &&
+        nchunks < size / sizeof(sample_offset_t) &&
+        nframes * sizeof(uint32_t) + nchunks * sizeof(sample_offset_t) < size)
+    {
+        size = nframes * sizeof(uint32_t) + nchunks * sizeof(sample_offset_t);
+    }
+    size &= ~(sizeof(sample_offset_t) - 1);
+    block = malloc(size);
+    scratch = codec_malloc_spare(&scratch_size);
+    if (!block || scratch_size < 256)
+    {
+        DEBUGF("no memory for the seek index\n");
+        return false;
+    }
+
+    /* The smallest step whose offsets fit beside a few gaps. */
+    gaps = nchunks < SEEK_GAPS_FIRST ? nchunks : SEEK_GAPS_FIRST;
+    entries = (size - gaps * sizeof(sample_offset_t)) / sizeof(uint32_t);
+    res->seek_step = (nframes + entries - 1) / entries;
+
+    if (!seek_index_pass(qtmovie, block, size, scratch, scratch_size) ||
+        !res->num_lookup_table ||
+        !res->num_seek_offsets)
+    {
+        DEBUGF("cannot read the tables for the seek index\n");
+        return false;
+    }
+    DEBUGF("seek index: %lu offsets, a frame in %lu, and %lu gaps\n",
+           (unsigned long)res->num_seek_offsets,
+           (unsigned long)res->seek_step,
+           (unsigned long)res->num_lookup_table);
+
+    stream_seek(qtmovie->stream, resume_at);
+    return true;
 }
 
 static bool read_chunk_stbl(qtmovie_t *qtmovie, size_t chunk_len)
@@ -1390,6 +1656,15 @@ static bool read_chunk_minf(qtmovie_t *qtmovie, size_t chunk_len)
     stream_skip(qtmovie->stream, 16 - 8);
     size_remaining -= 16;
 
+#ifdef HAVE_MP4_FRAGMENTS
+    qtmovie->res->frag.track_id = qtmovie->track_id;
+    qtmovie->res->frag.timescale = qtmovie->timescale;
+#endif
+#ifdef HAVE_MP4_LONG_FILES
+    /* the mdhd of a track after this one, of chapters for one, has its own */
+    qtmovie->audio_duration = qtmovie->duration;
+#endif
+
     while (size_remaining)
     {
         size_t sub_chunk_len;
@@ -1425,6 +1700,90 @@ static bool read_chunk_minf(qtmovie_t *qtmovie, size_t chunk_len)
     return true;
 }
 
+#ifdef HAVE_MP4_FRAGMENTS
+/* A tkhd or mdhd: the track's ID or its timescale, which is in both after
+ * two times of 4 or 8 bytes. */
+static uint32_t read_chunk_tkhd(qtmovie_t *qtmovie, size_t chunk_len)
+{
+    size_t size_remaining = chunk_len - 8;
+    uint32_t value = 0;
+
+    if (chunk_len >= 8 + 24)
+    {
+        size_t times = stream_read_uint32(qtmovie->stream) >> 24 ? 16 : 8;
+
+        stream_skip(qtmovie->stream, times);
+        value = stream_read_uint32(qtmovie->stream);
+        size_remaining -= 4 + times + 4;
+    }
+    stream_skip(qtmovie->stream, size_remaining);
+    return value;
+}
+
+/* 'mvex': there are fragments, and what frames in them are like unless they
+ * say otherwise. */
+static void read_chunk_mvex(qtmovie_t *qtmovie, size_t chunk_len)
+{
+    m4a_fragments_t *frag = &qtmovie->res->frag;
+    size_t size_remaining = chunk_len - 8;
+
+    frag->present = true;
+    while (size_remaining >= 8)
+    {
+        uint32_t sub_chunk_len = stream_read_uint32(qtmovie->stream);
+        fourcc_t sub_chunk_id = stream_read_uint32(qtmovie->stream);
+
+        size_remaining -= 8;
+        if (sub_chunk_len < 8 || sub_chunk_len - 8 > size_remaining)
+            break;
+        sub_chunk_len -= 8;
+        size_remaining -= sub_chunk_len;
+        if (sub_chunk_id == MAKEFOURCC('t','r','e','x') && sub_chunk_len >= 20)
+        {
+            uint32_t id;
+
+            stream_skip(qtmovie->stream, 4);    /* version + flags */
+            id = stream_read_uint32(qtmovie->stream);
+            stream_skip(qtmovie->stream, 4);    /* sample description */
+            if (id == frag->track_id || !frag->track_id)
+            {
+                frag->trex_duration = stream_read_uint32(qtmovie->stream);
+                frag->trex_size = stream_read_uint32(qtmovie->stream);
+                sub_chunk_len -= 8;
+            }
+            sub_chunk_len -= 12;
+        }
+        stream_skip(qtmovie->stream, sub_chunk_len);
+    }
+    stream_skip(qtmovie->stream, size_remaining);
+}
+#endif
+
+#ifdef HAVE_MP4_LONG_FILES
+/* The timescale and the duration of the track being read. */
+static void read_chunk_mdhd(qtmovie_t *qtmovie, size_t chunk_len)
+{
+    const uint32_t end = stream_tell(qtmovie->stream) + chunk_len - 8;
+
+    qtmovie->timescale = qtmovie->duration = 0;
+    if (chunk_len >= 8 + 24)
+    {
+        const bool wide = stream_read_uint32(qtmovie->stream) >> 24;
+        uint32_t high = 0;
+
+        /* past the times it was made and changed at */
+        stream_skip(qtmovie->stream, wide ? 16 : 8);
+        qtmovie->timescale = stream_read_uint32(qtmovie->stream);
+        if (wide)
+            high = stream_read_uint32(qtmovie->stream);
+        qtmovie->duration = stream_read_uint32(qtmovie->stream);
+        if (high || qtmovie->duration == 0xffffffff)
+            qtmovie->duration = 0;
+    }
+    stream_seek(qtmovie->stream, end);
+}
+#endif
+
 static bool read_chunk_mdia(qtmovie_t *qtmovie, size_t chunk_len)
 {
     size_t size_remaining = chunk_len - 8;
@@ -1451,6 +1810,15 @@ static bool read_chunk_mdia(qtmovie_t *qtmovie, size_t chunk_len)
                return false;
             }
             break;
+#ifdef HAVE_MP4_FRAGMENTS
+        case MAKEFOURCC('m','d','h','d'):
+#ifdef HAVE_MP4_LONG_FILES
+            read_chunk_mdhd(qtmovie, sub_chunk_len);
+#else
+            qtmovie->timescale = read_chunk_tkhd(qtmovie, sub_chunk_len);
+#endif
+            break;
+#endif
         default:
             /*DEBUGF("(mdia) unknown chunk id: %c%c%c%c\n",
                    SPLITFOURCC(sub_chunk_id));*/
@@ -1490,6 +1858,11 @@ static bool read_chunk_trak(qtmovie_t *qtmovie, size_t chunk_len)
                return false;
             }
             break;
+#ifdef HAVE_MP4_FRAGMENTS
+        case MAKEFOURCC('t','k','h','d'):
+            qtmovie->track_id = read_chunk_tkhd(qtmovie, sub_chunk_len);
+            break;
+#endif
         default:
             /*DEBUGF("(trak) unknown chunk id: %c%c%c%c\n",
                     SPLITFOURCC(sub_chunk_id));*/
@@ -1529,6 +1902,11 @@ static bool read_chunk_moov(qtmovie_t *qtmovie, size_t chunk_len)
                return false;
             }
             break;
+#ifdef HAVE_MP4_FRAGMENTS
+        case MAKEFOURCC('m','v','e','x'):
+            read_chunk_mvex(qtmovie, sub_chunk_len);
+            break;
+#endif
         default:
             /*DEBUGF("(moov) unknown chunk id: %c%c%c%c\n",
                     SPLITFOURCC(sub_chunk_id));*/
@@ -1592,6 +1970,18 @@ int qtmovie_read(stream_t *file, demux_res_t *demux_res)
         else
             chunk_id = stream_read_uint32(qtmovie.stream);
 
+        /* A size of 0 is the rest of the file, and one too small for the
+           header cannot be stepped over: either way it is the last atom. */
+        if (chunk_len < 8)
+        {
+            if (chunk_id == MAKEFOURCC('m','d','a','t'))
+                qtmovie.res->mdat_offset = stream_tell(qtmovie.stream);
+            if (qtmovie.res->mdat_offset == 0 || qtmovie.res->format == 0)
+                return 0;
+            stream_seek(qtmovie.stream, qtmovie.res->mdat_offset);
+            return 1;
+        }
+
         //DEBUGF("Found a chunk %c%c%c%c, length=%d\n",SPLITFOURCC(chunk_id),chunk_len);
         switch (chunk_id)
         {
@@ -1602,6 +1992,17 @@ int qtmovie_read(stream_t *file, demux_res_t *demux_res)
             if (!read_chunk_moov(&qtmovie, chunk_len)) {
                return 0;
             }
+#ifdef HAVE_MP4_FRAGMENTS
+            if (demux_res->frag.present)
+            {
+                const uint32_t moov_end = stream_tell(qtmovie.stream);
+
+                /* m4a_check_sample_offset() has where the first frame is */
+                if (m4a_fragments_init(demux_res, file, moov_end))
+                    return demux_res->format != 0;
+                stream_seek(qtmovie.stream, moov_end);
+            }
+#endif
             break;
         case MAKEFOURCC('m','d','a','t'):
             /* There can be empty mdats before the real one. If so, skip them */

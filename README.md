@@ -15,7 +15,13 @@ General Rockbox information is in [docs/README](docs/README) and at
 [rockbox.org](https://www.rockbox.org). The rest of this page covers what
 is specific to this fork.
 
-**Current build: k14** (flashed 2026-12-26): k12 plus **kids mode**,
+**Current build: k15** (flashed 2027-01-01, all its checks passed): k14 plus upstream up to 2026-12-28
+(jaydens-tasty-slop/rockbox `8e6f7061fd`): playback and buffering faults
+fixed, fragmented MP4 files and long audiobooks, large covers in Opus and
+Ogg, and Bluetooth pairing only from the menu. Test plan:
+[docs/ts17/test-plan-k15.md](docs/ts17/test-plan-k15.md).
+
+k14 (flashed 2026-12-26): k12 plus **kids mode**,
 which locks a player to a short main menu and a few plugins until a
 parent enters a PIN (k13, flashed 2026-12-25), and at bedtime closes the
 plugins and the Music folder (k14). **[Kids mode, with pictures](docs/ts17/kids-mode-guide.md)**; the exact
@@ -44,6 +50,10 @@ Legend:
 | Feature | Status | Notes |
 |---|---|---|
 | Playback: MP3, Ogg, M4A/AAC, FLAC | ✅ k8-k9 | skip and seek; all 44 codecs built |
+| Changes of song, covers, mixed formats in a folder | ✅ k15 | upstream's fixes: the buffer overwritten by a song at its very end, garbled song details, a song skipped or playback standing still behind a kept cover |
+| Fragmented MP4 (DASH, HLS downloads) | ✅ k15 | upstream's; AAC and ALAC |
+| Long M4A/M4B audiobooks | ✅ k15 | upstream's: open without reading all their tables, seek to the exact place |
+| Opus, Ogg and Speex with a large cover | ✅ k15 | upstream's: start at once |
 | Menus in US English | ✅ k9 | |
 | Voice menus | 🧪 k10 | Kokoro neural voices: Nicole (US English), Isabella (UK English); off by default |
 | Keymap (own `keymap-ts17.c`) | ✅ k9 | with radio, recording and keyboard screens |
@@ -70,14 +80,14 @@ Legend:
 | FM auto-scan keeps the screen lit | 🧪 k10 | |
 | FM presets save | ⚠️ k9 | the save fails; k10 shows the error code |
 | Recording (microphone) | ✅ k9 | upstream's |
-| Bluetooth audio | untested | upstream's |
+| Bluetooth audio | ✅ k15 | upstream's: pairs, plays and reconnects; from k15 only a device you connect to from the menu can pair, and an absent headset is called for 5 minutes at most (these two not tested on hardware) |
 | Backdrop picker (Theme Settings > Set As Backdrop) | ✅ k8-k9 | default black, no backdrop |
 | Debug > View OS stacks readable | ✅ k8-k9 | `%n` fix |
 | Plugins and games | ✅ k9 | 499 plugins; chip8 and midi have TS17 keys |
 | Battery level | ✅ k9 | upstream's measured table |
 | CPU 96 MHz, 128 MHz when busy | ✅ k9 | upstream's |
 | Pitch, timestretch, cuesheets | ⏸ | built in, not tested (owner deferred) |
-| 23 Arduboy games, Pokitto pzero | ➖ | C++ that GCC 15 can't build (upstream CI uses GCC 10.3) |
+| 14 Arduboy games | ➖ | C++ that GCC 15 can't build (upstream CI uses GCC 10.3) |
 | Doom | ➖ | not wanted |
 | First-boot welcome screen | ➖ | removed |
 | Upstream's TS17 themes, RockGPT models | ➖ | not fetched (release assets) |
@@ -152,7 +162,7 @@ Legend:
 | `firmware/font.c` | UI font pin on the Lark |
 | `apps/` | keymap, screen-off action, media-key map, keyclick filter, backdrop picker, settable defaults, FM scan backlight and save diagnostics, USB transfer stats screen |
 | `apps/kids_mode.c`, and hooks in `action.c`, `plugin.c`, `root_menu.c`, `menu.c`, `onplay.c`, `filetree.c`, `settings.c`, `main.c`, `menus/main_menu.c`, `menus/bluetooth_menu.c` | kids mode: the allowed actions, plugins and screens, the kids' main menu, the PIN, a kid's own settings files; each hook is one `HAVE_KIDS_MODE` block (`tools/ts17/kids/check.sh` checks they are all there, reads the golden files, and runs `logictest.sh`: the PIN, bedtime and plugin list arithmetic on the PC) |
-| `tools/genlang` | the English id cache is keyed on the features |
+| `tools/genlang` | the English id cache is keyed on the features; on Windows, losing the race to replace it while another genlang reads it is no error |
 | build scripts | Windows (MSYS2) fixes; `tools/yp3/rocks.sh` reads CRLF lists |
 
 ## Modes and keys
@@ -257,7 +267,7 @@ master.
 ## Upstream
 
 - Upstream is synced with `git merge upstream/master`. Last sync:
-  `10c0a1e1eb` (upstream's 2026-12-18), merged 2026-12-21 for k12.
+  `8e6f7061fd` (upstream's 2026-12-28), merged 2027-01-01 for k15.
 - The fork's changes stay behind defines where practical, so merges stay
   easy. On a merge, keep the fork's CI triggers (the `run-ci` label) in
   `.github/workflows/`.

@@ -165,7 +165,7 @@ enum codec_status codec_run(void)
     }
 
     /* The main decoding loop */
-    while (i < demux_res.num_sample_byte_sizes) {
+    while (m4a_more_frames(&demux_res, &input_stream, i)) {
         if (action == CODEC_ACTION_NULL)
             action = ci->get_command(&param);
 
@@ -192,7 +192,7 @@ enum codec_status codec_run(void)
             }
             NeAACDecPostSeekReset(decoder, i);
             ci->seek_complete();
-            if (i >= demux_res.num_sample_byte_sizes)
+            if (!m4a_more_frames(&demux_res, &input_stream, i))
                 break;
         }
 
@@ -259,13 +259,13 @@ enum codec_status codec_run(void)
         /* Gather number of samples for the decoded frame. */
         framelength = frame_samples - lead_trim;
 
-        if (i == demux_res.num_sample_byte_sizes - 1)
+        if (m4a_is_last_frame(&demux_res, &input_stream, i))
         {
             // Size of the last frame
             // Currently ignored if time_to_sample table fails to fit.
-            const uint32_t sample_duration = (demux_res.num_time_to_samples > 0 && demux_res.time_to_sample) ?
-                demux_res.time_to_sample[demux_res.num_time_to_samples - 1].sample_duration :
-                frame_samples;
+            const uint32_t sample_duration =
+                m4a_last_frame_duration(&demux_res, &input_stream, i,
+                                        frame_samples);
 
             /* Currently limited to at most one frame of tail_trim.
              * Seems to be enough.
