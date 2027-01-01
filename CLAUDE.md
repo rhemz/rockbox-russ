@@ -5,7 +5,8 @@ This is the owner's fork of jaydens-tasty-slop/rockbox (remote `upstream`;
 owner likes it", for the TS17 for now: upstream's TS17 port plus the
 features and preferences from the owner's own independent port (k1-k8),
 merged on 2026-12-18. Read `docs/ts17/integration.md` (what came from
-where), `docs/ts17/test-plan-k13.md` (current build, k14) and
+where), `docs/ts17/test-plan-k13.md` (current build, k14),
+`docs/ts17/test-plan-k15.md` (next build, k15, not flashed yet) and
 `docs/ts17/upstream-suggestions.md`. Upstream's `AGENTS.md` describes its
 own process; see "Upstream" below for how it applies here.
 
@@ -170,7 +171,7 @@ Record sectors written, the image's sha256 and the card counts in
   before the change still has CRLF files: `git rm -rq --cached . && git
   reset -q --hard` on a clean tree rewrites them.
 - Upstream's CI uses GCC 10.3; we build with GCC 15.2: some C++ plugins
-  (Arduboy, Pokitto: needs a network fetch) fail here and are simply absent.
+  (14 Arduboy games on k15) fail here and are simply absent.
 - An incremental build can differ from a fresh one in link order only;
   compare builds with `arm-none-eabi-nm -n -S`.
 
