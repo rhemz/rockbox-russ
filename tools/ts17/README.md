@@ -19,7 +19,6 @@ auto-rockbox). Not used by the release build.
 | `voice/voice-samples.sh OUTDIR` | a few menu phrases in each of Kokoro's 11 voices, as spoken and as the player plays them (after Speex), to pick a voice |
 | `voice/make-voice.sh LANG [VOICE]` | `$BUILD/voice-LANG/`: LANG.voice and its .talk clips for the build's string set, spoken by a Kokoro voice (default: the owner's pick per language) or a Windows voice ("Microsoft ...") |
 | `lngcheck.js`, `lngdump.js` | check a .lng file's string numbering against the build's lang_core.c |
-| `crlfedit.js FILE EDITS.json` | exact-text edits that keep CRLF line ends |
 | `report.js`, `fb2png.js`, `stage-modules.js`, `cardpush.js`, ... | bring-up helpers from the independent port (report block decoder, framebuffer to PNG, module staging, flash-based card push) |
 | `ghidra_scripts/` | stock firmware analysis (analyst work only: see AGENTS.md) |
 

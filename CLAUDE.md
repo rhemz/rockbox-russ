@@ -159,8 +159,13 @@ Record sectors written, the image's sha256 and the card counts in
   `<language>.voice` for the language in use, with no fallback.
 - `tools/genlang` keys its English id cache on the features (fixed here);
   `lark` and the scripts live in `tools/ts17/` (`.sh` kept LF).
-- git `core.autocrlf` is on: most files are CRLF in the working tree; edit
-  with `node tools/ts17/crlfedit.js FILE EDITS.json` or keep CRLF.
+- **LF only** (owner, 2027-01-01): no CRLF in this repo's working tree,
+  on Windows too. `.gitattributes` says `eol=lf`; each clone also needs
+  `git config core.autocrlf false` and `git config core.eol lf` (set in
+  the owner's clone, shared by its worktrees; Git for Windows' system
+  default is `autocrlf=true`). Write every file with LF. A checkout from
+  before the change still has CRLF files: `git rm -rq --cached . && git
+  reset -q --hard` on a clean tree rewrites them.
 - Upstream's CI uses GCC 10.3; we build with GCC 15.2: some C++ plugins
   (Arduboy, Pokitto: needs a network fetch) fail here and are simply absent.
 - An incremental build can differ from a fresh one in link order only;
