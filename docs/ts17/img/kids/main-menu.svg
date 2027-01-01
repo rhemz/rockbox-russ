@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 -6 140 172" width="280" height="344" role="img" aria-label="The main menu of a locked player">
+<rect x="-6" y="-6" width="140" height="172" rx="6" fill="#2b2b2b"/>
+<rect width="128" height="160" fill="#000"/>
+<clipPath id="s"><rect width="128" height="160"/></clipPath>
+<g clip-path="url(#s)" font-family="DejaVu Sans Mono, Consolas, Menlo, monospace" font-size="8">
+<text x="64" y="9" fill="#fff" text-anchor="middle">Rockbox</text>
+<rect y="12" width="128" height="1" fill="#666"/>
+<rect y="16" width="128" height="11" fill="#fff"/>
+<text x="3" y="24.5" fill="#000">Files</text>
+<text x="3" y="35.5" fill="#fff">Resume Playback</text>
+<text x="3" y="46.5" fill="#fff">Recording</text>
+<text x="3" y="57.5" fill="#fff">FM Radio</text>
+<text x="3" y="68.5" fill="#fff">Bluetooth</text>
+<text x="3" y="79.5" fill="#fff">Plugins</text>
+</g>
+</svg>

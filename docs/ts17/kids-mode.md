@@ -6,6 +6,9 @@ back with a PIN. It is in every build of this fork since k13
 (`HAVE_KIDS_MODE` in `firmware/export/config/ts17.h`); a player that never
 turns it on behaves as before.
 
+New to it? Read the tour with pictures first:
+[kids-mode-guide.md](kids-mode-guide.md).
+
 Decided with the owner on 2026-12-24: one firmware for the owner's player
 and the kids' players, for kids of about 6 to 8 who can read, a strict
 allow-list, and the choices below. This file is the reference for what a

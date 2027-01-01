@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 -6 140 172" width="280" height="344" role="img" aria-label="Settings > Kids Mode in a parent session">
+<rect x="-6" y="-6" width="140" height="172" rx="6" fill="#2b2b2b"/>
+<rect width="128" height="160" fill="#000"/>
+<clipPath id="s"><rect width="128" height="160"/></clipPath>
+<g clip-path="url(#s)" font-family="DejaVu Sans Mono, Consolas, Menlo, monospace" font-size="8">
+<text x="64" y="9" fill="#fff" text-anchor="middle">Kids Mode</text>
+<rect y="12" width="128" height="1" fill="#666"/>
+<text x="3" y="24.5" fill="#fff">Turn Off Kids Mode</text>
+<text x="3" y="35.5" fill="#fff">Lock Now</text>
+<text x="3" y="46.5" fill="#fff">Change PIN</text>
+<text x="3" y="57.5" fill="#fff">Allowed Plugins</text>
+<text x="3" y="68.5" fill="#fff">Add or Remove Plugin</text>
+<rect y="71" width="128" height="11" fill="#fff"/>
+<text x="3" y="79.5" fill="#000">Bedtime Lock</text>
+<text x="3" y="90.5" fill="#fff">Bedtime Start</text>
+<text x="3" y="101.5" fill="#fff">Bedtime End</text>
+<text x="3" y="112.5" fill="#fff">Reset Kids Mode to Defaults</text>
+</g>
+</svg>

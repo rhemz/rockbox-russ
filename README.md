@@ -18,8 +18,8 @@ is specific to this fork.
 **Current build: k14** (flashed 2026-12-26): k12 plus **kids mode**,
 which locks a player to a short main menu and a few plugins until a
 parent enters a PIN (k13, flashed 2026-12-25), and at bedtime closes the
-plugins and the Music folder (k14). What it allows and how to use it:
-[docs/ts17/kids-mode.md](docs/ts17/kids-mode.md); test plan for both:
+plugins and the Music folder (k14). **[Kids mode, with pictures](docs/ts17/kids-mode-guide.md)**; the exact
+rules: [docs/ts17/kids-mode.md](docs/ts17/kids-mode.md); test plan for both:
 [docs/ts17/test-plan-k13.md](docs/ts17/test-plan-k13.md). k12 (flashed
 2026-12-21) is k11 plus upstream up to 2026-12-18
 (jaydens-tasty-slop/rockbox `10c0a1e1eb`: the key ladder's pad set at
@@ -65,7 +65,7 @@ Legend:
 | Database | 🧪 k12 | the full database, as upstream has it: Export/Import Modifications, Automatic Resume, PictureFlow from an album; after Initialize Now or Update Now it is ready after a reboot. k10-k11 had the low-memory mode (no reboot, fewer features; ✅ k10), dropped by the owner's choice 2026-12-21 |
 | Keys after a reset of the ladder's pad | 🧪 k12 | upstream's fix: Rockbox sets the always-on pad the key ladder needs at every start (only stock firmware did) |
 | Random Folder Advance on a big card | 🧪 k12 | upstream's fix: reads the folder list as it goes; says when it is too long to edit |
-| Kids mode | 🧪 k14 | Settings > Kids Mode. A kid's player: main menu of Files, Now Playing, Recording, FM Radio, Bluetooth, Plugins; no settings, context menus or quickscreen; six allowed plugins (a parent picks them); music files only; volume cap; no plugins and nothing from `/Music` at bedtime (19:00 to 06:30 unless set); charge-only USB; its own settings file. Vol+ and play/pause held 2 s, then a four-key PIN, gives a parent session until power off. [docs/ts17/kids-mode.md](docs/ts17/kids-mode.md) |
+| Kids mode | 🧪 k14 | Settings > Kids Mode. A kid's player: main menu of Files, Now Playing, Recording, FM Radio, Bluetooth, Plugins; no settings, context menus or quickscreen; six allowed plugins (a parent picks them); music files only; volume cap; no plugins and nothing from `/Music` at bedtime (19:00 to 06:30 unless set); charge-only USB; its own settings file. Vol+ and play/pause held 2 s, then a four-key PIN, gives a parent session until power off. [Guide with pictures](docs/ts17/kids-mode-guide.md), [reference](docs/ts17/kids-mode.md) |
 | FM radio, RDS | ✅ k9 | upstream's |
 | FM auto-scan keeps the screen lit | 🧪 k10 | |
 | FM presets save | ⚠️ k9 | the save fails; k10 shows the error code |
