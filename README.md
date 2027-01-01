@@ -15,7 +15,7 @@ General Rockbox information is in [docs/README](docs/README) and at
 [rockbox.org](https://www.rockbox.org). The rest of this page covers what
 is specific to this fork.
 
-**Current build: k15** (flashed 2027-01-01, checks open): k14 plus upstream up to 2026-12-28
+**Current build: k15** (flashed 2027-01-01, all its checks passed): k14 plus upstream up to 2026-12-28
 (jaydens-tasty-slop/rockbox `8e6f7061fd`): playback and buffering faults
 fixed, fragmented MP4 files and long audiobooks, large covers in Opus and
 Ogg, and Bluetooth pairing only from the menu. Test plan:
@@ -42,7 +42,7 @@ faster writes: [docs/ts17/usb-performance.md](docs/ts17/usb-performance.md).
 
 Legend:
 - ✅ tested OK on the owner's TS17 (build noted)
-- 🧪 in k10-k15, awaiting test
+- 🧪 in k10-k14, awaiting test
 - ⚠️ known problem
 - ⏸ deferred
 - ➖ not in this fork
@@ -50,10 +50,10 @@ Legend:
 | Feature | Status | Notes |
 |---|---|---|
 | Playback: MP3, Ogg, M4A/AAC, FLAC | ✅ k8-k9 | skip and seek; all 44 codecs built |
-| Changes of song, covers, mixed formats in a folder | 🧪 k15 | upstream's fixes: the buffer overwritten by a song at its very end, garbled song details, a song skipped or playback standing still behind a kept cover |
-| Fragmented MP4 (DASH, HLS downloads) | 🧪 k15 | upstream's; AAC and ALAC |
-| Long M4A/M4B audiobooks | 🧪 k15 | upstream's: open without reading all their tables, seek to the exact place |
-| Opus, Ogg and Speex with a large cover | 🧪 k15 | upstream's: start at once |
+| Changes of song, covers, mixed formats in a folder | ✅ k15 | upstream's fixes: the buffer overwritten by a song at its very end, garbled song details, a song skipped or playback standing still behind a kept cover |
+| Fragmented MP4 (DASH, HLS downloads) | ✅ k15 | upstream's; AAC and ALAC |
+| Long M4A/M4B audiobooks | ✅ k15 | upstream's: open without reading all their tables, seek to the exact place |
+| Opus, Ogg and Speex with a large cover | ✅ k15 | upstream's: start at once |
 | Menus in US English | ✅ k9 | |
 | Voice menus | 🧪 k10 | Kokoro neural voices: Nicole (US English), Isabella (UK English); off by default |
 | Keymap (own `keymap-ts17.c`) | ✅ k9 | with radio, recording and keyboard screens |
@@ -80,7 +80,7 @@ Legend:
 | FM auto-scan keeps the screen lit | 🧪 k10 | |
 | FM presets save | ⚠️ k9 | the save fails; k10 shows the error code |
 | Recording (microphone) | ✅ k9 | upstream's |
-| Bluetooth audio | untested | upstream's; from k15 only a device you connect to from the menu can pair, and an absent headset is called for 5 minutes at most (🧪) |
+| Bluetooth audio | ✅ k15 | upstream's: pairs, plays and reconnects; from k15 only a device you connect to from the menu can pair, and an absent headset is called for 5 minutes at most (these two not tested on hardware) |
 | Backdrop picker (Theme Settings > Set As Backdrop) | ✅ k8-k9 | default black, no backdrop |
 | Debug > View OS stacks readable | ✅ k8-k9 | `%n` fix |
 | Plugins and games | ✅ k9 | 499 plugins; chip8 and midi have TS17 keys |

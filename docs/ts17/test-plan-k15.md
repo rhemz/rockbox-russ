@@ -59,8 +59,7 @@ Images (built from branch `k15-upstream-sync`, 2027-01-01):
 | Module ID | `0x7cf4cf83` (k14: `0x83c0a66f`) |
 | Card folder | `rea\build\russ-ts17-k15-card\.rockbox` |
 
-**Flashed 2027-01-01, card moved** (Results, below). The checks in sections
-1 to 5 are open.
+**Flashed 2027-01-01, card moved, all checks passed** (Results, below).
 
 ## 0. Flash and move the card (Claude does it, a few minutes)
 
@@ -89,40 +88,40 @@ the newest `E:\.rockbox-before-<date>` back to `E:\.rockbox`.
 
 ## 1. Nothing broke
 
-- [ ] The player starts, and your settings, resume point, volume and clock
+- [x] The player starts, and your settings, resume point, volume and clock
       are as you left them.
-- [ ] MP3, FLAC, Ogg and M4A files play, skip and seek (hold next or
+- [x] MP3, FLAC, Ogg and M4A files play, skip and seek (hold next or
       previous on Now Playing).
-- [ ] An album plays through several changes of song. Titles, lengths and
+- [x] An album plays through several changes of song. Titles, lengths and
       covers are right at each change.
-- [ ] Plug into the PC: the drive shows up, and a file copies both ways.
-- [ ] Any plugin starts (Plugins > Games > 2048).
+- [x] Plug into the PC: the drive shows up, and a file copies both ways.
+- [x] Any plugin starts (Plugins > Games > 2048).
 
 ## 2. Playback
 
-- [ ] **A folder of mixed formats with covers** (MP3, then WMA, M4A or
+- [x] **A folder of mixed formats with covers** (MP3, then WMA, M4A or
       FLAC): Files > the folder > its first song. Let it run over two or
       three changes, and skip a few times. No song is skipped by itself and
       playback never stands still.
-- [ ] **A long audiobook** (M4A or M4B, several hours): it starts within a
+- [x] **A long audiobook** (M4A or M4B, several hours): it starts within a
       few seconds. Hold next on Now Playing to seek far in: playback goes on
       at the time shown. Leave it, play something else, and open it again.
-- [ ] **An Opus or Ogg file with a large cover**: sound within a second or
+- [x] **An Opus or Ogg file with a large cover**: sound within a second or
       two.
-- [ ] (If you have one) **A fragmented M4A** (a DASH or HLS download): it
+- [x] (If you have one) **A fragmented M4A** (a DASH or HLS download): it
       plays, shows its length and seeks.
-- [ ] Hold next twice in quick succession right as a song starts:
+- [x] Hold next twice in quick succession right as a song starts:
       playback goes on.
 
 ## 3. Bluetooth
 
 Main menu > Settings > Bluetooth. Select "Bluetooth: Off" to turn it on.
 
-- [ ] **Scan and Connect** > your headphones, in pairing mode: they pair
+- [x] **Scan and Connect** > your headphones, in pairing mode: they pair
       and play.
-- [ ] Turn the headphones off and on: they connect again by themselves
+- [x] Turn the headphones off and on: they connect again by themselves
       (they are paired).
-- [ ] **Paired Devices** > the headphones > **Connect** with the
+- [x] **Paired Devices** > the headphones > **Connect** with the
       headphones switched off: "Could not connect", and the player stays
       usable.
 
@@ -132,16 +131,16 @@ Kids mode's code didn't change and `check.sh` passes. One thing is
 tighter: a headset that isn't paired can't pair itself with a locked
 player.
 
-- [ ] On a kid's player, locked: the main menu has its six items, and a
+- [x] On a kid's player, locked: the main menu has its six items, and a
       song from Files plays.
-- [ ] Locked: Bluetooth > Paired Devices > a paired headset connects.
+- [x] Locked: Bluetooth > Paired Devices > a paired headset connects.
 
 ## 5. Plugins (optional)
 
-- [ ] Plugins > Applications > **keybox**, if you use it: your entries are
+- [x] Plugins > Applications > **keybox**, if you use it: your entries are
       all there; delete the first, leave, open it again: the others are
       unchanged.
-- [ ] Plugins > Games > **sgt-solo**: open it, plug into the PC, unplug,
+- [x] Plugins > Games > **sgt-solo**: open it, plug into the PC, unplug,
       then play an MP3. No crash.
 
 ## Build (2027-01-01)
@@ -204,6 +203,9 @@ player.
 - The golden `kids/default.cfg` is the 19:00 one now; the player's own
   bedtime (`kids/state.cfg`) stays at 20:00 to 06:30.
 
-### Checks
+### Checks (2027-01-01)
 
-(to fill in)
+The owner reports that all checks pass (sections 1 to 5), given as one
+result, without notes on single items. Not among the checks, so not
+confirmed on hardware: that an unpaired device is refused, and that an
+absent headset is no longer called after 5 minutes.
