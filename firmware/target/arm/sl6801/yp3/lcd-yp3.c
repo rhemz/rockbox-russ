@@ -629,26 +629,49 @@ static void controller_config(void)
  * then the stock firmware's length, which differs per board. */
 #define STOCK_FIRM_ENTRY    ((const volatile uint32_t *)0xc0d010u)  /* XIP */
 #define STOCK_FIRM_TAG      0x4d524946u                             /* "FIRM" */
-static const struct { uint32_t len; enum yp3_board board; } stock_firm[] = {
+#define STOCK_YP3_OR_A      (-2)    /* a build both boards shipped: measured */
+static const struct { uint32_t len; int board; } stock_firm[] = {
     { 0x192b18u, YP3_BOARD_YP3 },
     { 0x192570u, YP3_BOARD_YP3 },      /* the Genai GN-408's stock */
+    { 0x178418u, STOCK_YP3_OR_A },     /* on a YP3 and on YP3-As */
     { 0x174190u, YP3_BOARD_YP3S },
     { 0x174270u, YP3_BOARD_YP3S },     /* the black YP3-S's stock */
     { 0x1713a8u, YP3_BOARD_YP3S },     /* a third YP3-S stock build */
     { 0x1b9550u, YP3_BOARD_YP3A },
     { 0x1b1a00u, YP3_BOARD_YP3A },     /* a YP3-A board in a YP3-S case */
+    { 0x17b6f8u, YP3_BOARD_YP3V },
 };
+
+/* Then, for a table not listed, the boot loader's header word at flash 0x1c
+ * (from stock firmware, F-0257): 0x500 on the YP3-V, 0x400 on the other
+ * boards. */
+#define BOOT_HEADER_1C      (*(const volatile uint32_t *)0xc0001cu) /* XIP */
+#define BOOT_HEADER_1C_YP3V 0x500u
 
 static int stock_board(uint32_t *len)
 {
     *len = 0;
-    if (STOCK_FIRM_ENTRY[0] != STOCK_FIRM_TAG || STOCK_FIRM_ENTRY[1] != 0xe000u)
-        return -1;
-    *len = STOCK_FIRM_ENTRY[2];
-    for (unsigned i = 0; i < sizeof stock_firm / sizeof stock_firm[0]; i++)
-        if (stock_firm[i].len == *len)
-            return stock_firm[i].board;
+    if (STOCK_FIRM_ENTRY[0] == STOCK_FIRM_TAG && STOCK_FIRM_ENTRY[1] == 0xe000u) {
+        *len = STOCK_FIRM_ENTRY[2];
+        for (unsigned i = 0; i < sizeof stock_firm / sizeof stock_firm[0]; i++)
+            if (stock_firm[i].len == *len)
+                return stock_firm[i].board;
+    }
+    if (BOOT_HEADER_1C == BOOT_HEADER_1C_YP3V)
+        return YP3_BOARD_YP3V;
     return -1;
+}
+
+/* From the flash alone, before the panel's first start (so a refused cold
+ * start still knows the board). */
+static int flash_board = -1;
+static uint32_t flash_len;
+
+static void board_from_flash(void)
+{
+    flash_board = stock_board(&flash_len);
+    if (flash_board >= 0)
+        yp3_board_id = flash_board;
 }
 
 /* An unknown table (another stock version) falls back to measurements
@@ -657,13 +680,32 @@ static int stock_board(uint32_t *len)
  *  - the key ladder at idle: the YP3's sits at ~0xe74, the switch boards'
  *    near full scale (0xfe9..0xfff). A held key reads lower on every
  *    board; wait for idle, and take the YP3 if it never comes.
- *  - on a switch board, the panel's tearing-effect output: only the
- *    YP3-A's module wires it (to GPIO1.19), a pulse a frame. */
+ *  - on a switch board, the panel's tearing-effect output: the YP3-A's
+ *    module wires it (to GPIO1.19), a pulse a frame. So does the YP3's
+ *    (2026-12-18: 6 edges in 50 ms), so a table that is the YP3's or the
+ *    YP3-A's also needs the YP3-A's card detect:
+ *  - GPIO3.12: the YP3-A's card detect, low with a card in under either
+ *    pull; the YP3's Left/Right keys, which leave it to the pull at rest
+ *    (F-0297). */
 #define LADDER_IDLE_MIN     0xd00u  /* below: a key is held */
 #define LADDER_SWITCH_IDLE  0xfa0u  /* at or above: a switch board */
 #define LADDER_WAIT_MS      1000u
 #define TE_WATCH_US         50000u  /* the YP3-A's panel: 12 edges in 50 ms */
 #define TE_EDGES            2u
+
+/* GPIO3.12 low under the pull-up and the pull-down. Leaves the pull-down,
+ * which a card in on the YP3-A draws nothing against; the YP3's key scan
+ * sets its own pulls. */
+static bool card_detect_low(void)
+{
+    bool low;
+    yp3_pin_config(PIN_OWNER_KEYS, PIN_KEY_LR_PULLUP);
+    sl6801_udelay(1000);
+    low = !(REG(PIN_KEY_LR_INPUT) & PIN_KEY_LR_BIT);
+    yp3_pin_config(PIN_OWNER_KEYS, PIN_KEY_LR_PULLDOWN);
+    sl6801_udelay(1000);
+    return low && !(REG(PIN_KEY_LR_INPUT) & PIN_KEY_LR_BIT);
+}
 
 static uint32_t ladder_idle(void)
 {
@@ -701,28 +743,32 @@ static unsigned te_edges(void)
  * panel already runs with the detected board's set-up. */
 static int detect_board(struct cold_ctx *c, bool *started)
 {
-    uint32_t len, raw = 0;
+    uint32_t raw = 0;
     unsigned edges = 0;
-    int board = stock_board(&len);
+    int card = -1;
 
     *started = false;
-    if (board >= 0) {
-        yp3_board_id = board;
-    } else if ((raw = ladder_idle()) >= LADDER_SWITCH_IDLE) {
+    if (flash_board < 0 && (raw = ladder_idle()) >= LADDER_SWITCH_IDLE) {
         /* Start as the YP3-S, then look for the YP3-A's TE pulses. */
         yp3_board_id = YP3_BOARD_YP3S;
         if (panel_restart(c) || lcd_command_raw(DCS_TEAR_ON) || lcd_data_raw(0))
             return 1;
         edges = te_edges();
-        if (edges >= TE_EDGES)
+        if (edges >= TE_EDGES && flash_board == STOCK_YP3_OR_A)
+            card = card_detect_low();
+        if (edges >= TE_EDGES && card)
             yp3_board_id = YP3_BOARD_YP3A;
+        else if (flash_board == STOCK_YP3_OR_A)
+            yp3_board_id = YP3_BOARD_YP3;
         else
             *started = true;
     }
 #ifdef YP3_DEV
-    static const char *const names[] = { "YP3", "YP3-S", "YP3-A" };
-    dev_log("board: %s (stock firmware %06lx, key ladder %03lx, TE edges %u)",
-            names[yp3_board_id], (unsigned long)len, (unsigned long)raw, edges);
+    static const char *const names[] = { "YP3", "YP3-S", "YP3-A", "YP3-V" };
+    dev_log("board: %s (stock firmware %06lx, boot header %03lx, key ladder "
+            "%03lx, TE edges %u, card detect %d)", names[yp3_board_id],
+            (unsigned long)flash_len, (unsigned long)BOOT_HEADER_1C,
+            (unsigned long)raw, edges, card);
 #endif
     return 0;
 }
@@ -783,6 +829,9 @@ void lcd_init_device(void)
     if (lcd_state != LCD_UNINIT)
         return;
 
+#if !defined(YP3_VARIANT_A) && !defined(YP3_VARIANT_S)
+    board_from_flash();
+#endif
     int err = cold_start();
     if (!err)
         err = open_tail();

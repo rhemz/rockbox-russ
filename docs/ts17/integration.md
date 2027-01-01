@@ -38,7 +38,7 @@ After the owner's k9 tests (2026-12-18), k10 changes these:
 | Area | Upstream | Ours (k8) | In this fork from k10 | Why |
 |---|---|---|---|---|
 | DAC power-up | straight to connected (its comment: thumps, settles over seconds) | stock's anti-pop order: reference fast-charge, stages in order, two ramps | ours inside upstream's driver (`LARK_DAC_ANTIPOP`) | k9 made noise at boot; k8 didn't |
-| Low-memory switches | in yp3.h only, not tengsen.h | from yp3.h | ours: TAGCACHE_LOWMEM, HAVE_FS_SCAN_YIELD, HAVE_NO_FREE_RECOUNT, PLAYBACK_SEEK_UNLOADED_ENDS_FFRW, HAVE_YESNO_WORDWRAP in ts17.h | k9's database needed a reboot and scanned /.rockbox |
+| Low-memory switches | in yp3.h only, not tengsen.h | from yp3.h | ours: HAVE_FS_SCAN_YIELD, HAVE_NO_FREE_RECOUNT, PLAYBACK_SEEK_UNLOADED_ENDS_FFRW, HAVE_YESNO_WORDWRAP in ts17.h; TAGCACHE_LOWMEM too in k10-k11, dropped in k12 (the owner prefers the full database and its reboot, 2026-12-21) | k9's database needed a reboot and scanned /.rockbox |
 | Battery table | measured on a TS17 (27 h run) | the YP3's, a guess | upstream | measured beats guessed |
 | CPU | 96 MHz, boosted to 128 MHz when busy | 96 MHz fixed | upstream | more headroom |
 | Welcome screen | first boot, once per release | none | none (no boot hook, plugin not built) | the owner's choice |

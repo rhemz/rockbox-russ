@@ -97,7 +97,9 @@ one.
      reworking that logic.
    - He asked for PR descriptions written by people.
 
-   The fork keeps `TAGCACHE_LOWMEM`: the owner tested it and prefers it.
+   The fork kept `TAGCACHE_LOWMEM` through k11. From k12 (2026-12-21)
+   it doesn't either: the owner prefers the full database's features to
+   building it without a reboot. Nothing left to send here.
 
 ## Hardware facts (for upstream's analyst and fact gate)
 
@@ -170,6 +172,9 @@ one.
    the ladder reads low (about the level of next), so Back isn't seen;
    on/off works. The players page says "with Rockbox, Back works too".
    Worth checking on upstream's units before the stub ships to more people.
+   Still the same on k12 (2026-12-21), with upstream's ladder pad fix
+   (`21eef3aca9`) in: Rockbox starts instead. The owner doesn't need it
+   on this unit.
 
 ## Generic fixes (a record; out of upstream's scope since 2026-12-18)
 

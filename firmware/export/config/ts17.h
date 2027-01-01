@@ -130,11 +130,11 @@
 #endif
 
 /* From config/yp3.h, which the owner's own port (k1-k8) was built on, each
- * for the reason given there; without them on k9 (2026-12-18):
- * - TAGCACHE_LOWMEM: with no dircache or RAM database at 4 MiB the commit
- *   had no buffer and waited for a reboot, and the scan walked the folders
- *   database.ignore leaves out (/.rockbox) looking for an unignore */
-#define TAGCACHE_LOWMEM
+ * for the reason given there; without them on k9 (2026-12-18). Not
+ * TAGCACHE_LOWMEM any more (k10-k11: the database built without a reboot):
+ * since k12 the owner prefers the full database (Export/Import, the
+ * Auto-Resume menu, PictureFlow's database) and a reboot to commit it, as
+ * upstream has it (2026-12-21). */
 /* - the ring outlasts ~280 ms of CPU-bound work in another thread: long
  *   directory scans yield per entry */
 #define HAVE_FS_SCAN_YIELD

@@ -15,20 +15,22 @@ General Rockbox information is in [docs/README](docs/README) and at
 [rockbox.org](https://www.rockbox.org). The rest of this page covers what
 is specific to this fork.
 
-**Current build: k11** (flashed 2026-12-18, again 2026-12-21 after the
-upstream hardware test; the owner's build from now on): k10 plus USB
-write timing. Test plan and results:
-[docs/ts17/test-plan-k11.md](docs/ts17/test-plan-k11.md); k10's:
-[docs/ts17/test-plan-k10.md](docs/ts17/test-plan-k10.md). The USB RAM
-test image (USB OUT DMA) was a test only. Where USB time goes, and the
-plan for faster writes:
-[docs/ts17/usb-performance.md](docs/ts17/usb-performance.md).
+**Current build: k12** (2026-12-21): k11 plus upstream up to
+2026-12-18 (jaydens-tasty-slop/rockbox `10c0a1e1eb`: the key ladder's pad
+set at every start, Random Folder Advance on big cards), and the full
+database again instead of the low-memory one (the owner's choice). Test
+plan and results, with every k10 check still open:
+[docs/ts17/test-plan-k12.md](docs/ts17/test-plan-k12.md). Earlier:
+[k11](docs/ts17/test-plan-k11.md) (USB write timing; the USB RAM test
+image for OUT DMA was a test only),
+[k10](docs/ts17/test-plan-k10.md). Where USB time goes, and the plan for
+faster writes: [docs/ts17/usb-performance.md](docs/ts17/usb-performance.md).
 
 ## Feature status
 
 Legend:
 - ✅ tested OK on the owner's TS17 (build noted)
-- 🧪 in k10 or k11, awaiting test
+- 🧪 in k10-k12, awaiting test
 - ⚠️ known problem
 - ⏸ deferred
 - ➖ not in this fork
@@ -54,7 +56,9 @@ Legend:
 | USB screen: play/pause 3 s = charge only, on/off 3 s = download mode | ✅ k5-k9 | |
 | Windows Eject leaves the USB screen | 🧪 k10 | for charge only until unplugged |
 | Charge-only USB mode | ✅ k9 | |
-| Database | ✅ k10 | builds in the foreground, no reboot, skips `/.rockbox`; low-memory mode drops Export/Import, the Auto-Resume menu and PictureFlow's database integration (sent upstream as jaydens-tasty-slop/rockbox#35, declined: upstream keeps the full database on the TS17) |
+| Database | 🧪 k12 | the full database, as upstream has it: Export/Import Modifications, Automatic Resume, PictureFlow from an album; after Initialize Now or Update Now it is ready after a reboot. k10-k11 had the low-memory mode (no reboot, fewer features; ✅ k10), dropped by the owner's choice 2026-12-21 |
+| Keys after a reset of the ladder's pad | 🧪 k12 | upstream's fix: Rockbox sets the always-on pad the key ladder needs at every start (only stock firmware did) |
+| Random Folder Advance on a big card | 🧪 k12 | upstream's fix: reads the folder list as it goes; says when it is too long to edit |
 | FM radio, RDS | ✅ k9 | upstream's |
 | FM auto-scan keeps the screen lit | 🧪 k10 | |
 | FM presets save | ⚠️ k9 | the save fails; k10 shows the error code |
@@ -84,7 +88,6 @@ Legend:
 | Keyclick | Rockbox's levels, on every screen | 95/110/140 %, none on Now Playing or the radio |
 | USB screen | download mode via Debug, reachable only in charge-only mode | on/off 3 s = download mode; play/pause 3 s = charge only; Windows Eject = charge only |
 | Headphones | no detect | unplug pauses |
-| Database | needs a reboot to commit; walks ignored folders | low-memory mode: foreground build, no reboot |
 | FM auto-scan | screen times out | stays lit |
 | Unset clock | 2000-01-01 | 2027-01-01 |
 | Welcome screen | first boot, once per release | none |
@@ -94,8 +97,8 @@ Legend:
 
 ### Configuration (`firmware/export/config/ts17.h`)
 
-- **Added from yp3.h** (each solves a problem on this player):
-  - `TAGCACHE_LOWMEM`
+- **Added from yp3.h** (each solves a problem on this player; k10-k11
+  also had `TAGCACHE_LOWMEM`, dropped in k12 for the full database):
   - `HAVE_FS_SCAN_YIELD`
   - `HAVE_NO_FREE_RECOUNT`
   - `PLAYBACK_SEEK_UNLOADED_ENDS_FFRW`
@@ -223,7 +226,8 @@ master.
 
 ## Upstream
 
-- Upstream is synced with `git merge upstream/master`.
+- Upstream is synced with `git merge upstream/master`. Last sync:
+  `10c0a1e1eb` (upstream's 2026-12-18), merged 2026-12-21 for k12.
 - The fork's changes stay behind defines where practical, so merges stay
   easy. On a merge, keep the fork's CI triggers (the `run-ci` label) in
   `.github/workflows/`.
